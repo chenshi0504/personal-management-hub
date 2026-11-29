@@ -31,7 +31,7 @@ def clear(db):
     for table in ("study_records", "plan_projects", "plan_tasks", "plan_items",
                   "plan_milestones", "plan_deadlines", "schedule_items",
                   "training_plans", "training_records", "hobby_plans",
-                  "hobby_records", "month_notes"):
+                  "hobby_records", "month_notes", "special_days"):
         try:
             db.execute("DELETE FROM %s" % table)
         except sqlite3.OperationalError:
@@ -322,6 +322,23 @@ def seed_journals():
             json.dump(payload, handle, ensure_ascii=False, indent=2)
 
 
+def seed_special_days(db):
+    """每周休息日与每月调整日：本月挑一个周日和一个月末，用来展示绿色蒙层。"""
+    sundays = [TODAY - timedelta(days=offset) for offset in range(0, 35)]
+    sundays = [day for day in sundays if day.weekday() == 6]
+    entries = []
+    if sundays:
+        entries.append((iso(sundays[0]), "rest"))
+    month_end = (TODAY.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+    if month_end >= TODAY:
+        entries.append((iso(month_end), "adjust"))
+    for day, kind in entries:
+        db.execute(
+            "INSERT OR REPLACE INTO special_days(day, kind, updated_at) VALUES (?, ?, ?)",
+            (day, kind, NOW),
+        )
+
+
 def seed_month_note(db):
     month = TODAY.strftime("%Y-%m")
     db.execute(
@@ -339,6 +356,7 @@ def main():
     seed_schedule(db)
     seed_training(db)
     seed_hobby(db)
+    seed_special_days(db)
     seed_journals()
     seed_month_note(db)
     db.commit()

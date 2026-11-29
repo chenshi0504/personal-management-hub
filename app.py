@@ -235,6 +235,13 @@ def init_db():
         WHERE project_id=0 AND done=1 AND archived=0""",
         (datetime.now().isoformat(timespec="seconds"),),
     )
+    db.execute(
+        """CREATE TABLE IF NOT EXISTS special_days (
+            day TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
     # 事项：挂在任务下面，一条一条，默认没有结束日期
     db.execute(
         """CREATE TABLE IF NOT EXISTS plan_items (
@@ -566,6 +573,13 @@ def month_payload(month_value):
         "records": records,
         "totals": totals,
         "month_note": month_note["note"] if month_note else "",
+        "special_days": [
+            {"date": row["day"], "kind": row["kind"]}
+            for row in db.execute(
+                "SELECT * FROM special_days WHERE day LIKE ? ORDER BY day",
+                (month_value + "-%",),
+            ).fetchall()
+        ],
         "new_scheme_start": NEW_SCHEME_START.isoformat(),
         "sleep_score_start": NEW_SLEEP_SCORE_START.isoformat(),
         "editable_from": NEW_SCHEME_START.isoformat(),
@@ -620,6 +634,29 @@ def api_month():
         return jsonify(month_payload(month_value))
     except (ValueError, TypeError):
         return jsonify({"error": "月份格式应为 YYYY-MM"}), 400
+
+
+@app.route("/api/special-days/<day>", methods=["PUT"])
+def api_special_day(day):
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        return jsonify({"error": "日期格式无效"}), 400
+    body = request.get_json(silent=True) or {}
+    kind = str(body.get("kind") or "").strip()
+    if kind not in ("rest", "adjust"):
+        kind = ""
+    db = get_db()
+    if not kind:
+        db.execute("DELETE FROM special_days WHERE day=?", (day,))
+    else:
+        db.execute(
+            """INSERT INTO special_days(day, kind, updated_at) VALUES (?, ?, ?)
+            ON CONFLICT(day) DO UPDATE SET kind=excluded.kind, updated_at=excluded.updated_at""",
+            (day, kind, datetime.now().isoformat(timespec="seconds")),
+        )
+    db.commit()
+    return jsonify({"date": day, "kind": kind})
 
 
 @app.route("/api/month-note", methods=["PATCH"])

@@ -1593,3 +1593,54 @@ pre, code, kbd, samp, .mono{
   font-feature-settings: normal;
 }
 /* ===== FONT-SPEC v1 END =====
+
+/* 特殊日：休息日 / 调整日，整列铺一层绿色 */
+.special-veil {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  border-radius: 7px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(50, 215, 75, .03), rgba(50, 215, 75, .12));
+}
+.special-veil.is-adjust {
+  background: linear-gradient(180deg, rgba(50, 215, 75, .02), rgba(50, 215, 75, .07));
+  box-shadow: inset 0 0 0 1px rgba(50, 215, 75, .2);
+}
+.special-veil::after {
+  content: attr(data-label);
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(50, 215, 75, .9);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 700;
+}
+.stack-column { position: relative; z-index: 1; }
+
+.special-picks { display: flex; gap: 5px; margin: 1px 0 2px; }
+.special-picks[hidden] { display: none; }
+.special-picks button {
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  color: var(--soft);
+  background: transparent;
+  font-size: 10.5px;
+}
+.special-picks button:hover { color: var(--text); border-color: var(--mx-text-3); }
+.special-picks button.is-on {
+  color: #0d1a11;
+  background: #6fdc8c;
+  border-color: #6fdc8c;
+  font-weight: 600;
+}
+html[data-theme="light"] .special-picks button.is-on {
+  color: #0b3d1c;
+  background: #b7ecc4;
+  border-color: #7fd493;
+}

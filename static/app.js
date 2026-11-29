@@ -11,7 +11,7 @@ const defaultDateValue = /^\d{4}-\d{2}-\d{2}$/.test(linkedDate)
   && toDateValue(new Date(`${linkedDate}T12:00:00`)) === linkedDate
   ? linkedDate : (todayValue >= NEW_SCHEME_START ? todayValue : NEW_SCHEME_START);
 const defaultMonth = defaultDateValue.slice(0, 7);
-const state = { month: defaultMonth, payload: null, selectedDate: linkedDate && /^\d{4}-\d{2}-\d{2}$/.test(linkedDate) ? linkedDate : "", manualOpen: false };
+const state = { month: defaultMonth, payload: null, specialDays: [], selectedDate: linkedDate && /^\d{4}-\d{2}-\d{2}$/.test(linkedDate) ? linkedDate : "", manualOpen: false };
 const $ = (selector) => document.querySelector(selector);
 let pickerMonth = defaultMonth;
 // 横坐标上「本月第几个周一」在 records 里的下标，供周时长标注定位
@@ -286,6 +286,7 @@ function selectQuickRecord(dateValue) {
   $("#dateTrigger").setAttribute("aria-label", `选择记录日期，当前 ${day} 日 ${record.weekday}`);
 
   applyManualOpen();
+  syncSpecialPicks(dateValue);
   $("#importJournal").disabled = false;
   // 可编辑时吸附到 0.5h；只读历史数据按原值保留 1 位小数
   const display = (value) => formatTime(editable ? normalizeTime(value) : value);
@@ -711,6 +712,60 @@ function renderWeekTotals() {
   });
 }
 
+function specialOf(dateValue) {
+  return (state.specialDays || []).find((item) => item.date === dateValue)?.kind || "";
+}
+
+function syncSpecialPicks(dateValue) {
+  const wrap = $("#specialPicks");
+  if (!wrap) return;
+  const kind = specialOf(dateValue);
+  wrap.hidden = !dateValue;
+  wrap.querySelectorAll("button").forEach((button) => {
+    button.classList.toggle("is-on", button.dataset.kind === kind);
+  });
+}
+
+async function setSpecialKind(kind) {
+  const day = state.selectedDate;
+  if (!day) return;
+  const next = specialOf(day) === kind ? "" : kind;
+  try {
+    await api(`/api/special-days/${day}`, {
+      method: "PUT",
+      body: JSON.stringify({ kind: next }),
+    });
+    state.specialDays = (state.specialDays || []).filter((item) => item.date !== day);
+    if (next) state.specialDays.push({ date: day, kind: next });
+    renderSpecialVeils({ special_days: state.specialDays });
+    syncSpecialPicks(day);
+    setQuickSaveState(
+      next === "rest" ? "已标为每周休息日" : next === "adjust" ? "已标为每月调整日" : "已取消特殊日",
+      Boolean(next),
+    );
+  } catch (error) {
+    setQuickSaveState(`设置失败：${error.message}`, false);
+  }
+}
+
+// 特殊日：在整列后面铺一层绿色，柱子仍在上层
+function renderSpecialVeils(payload) {
+  const chart = $("#stackChart");
+  chart.querySelectorAll(".special-veil").forEach((node) => node.remove());
+  const days = payload.special_days || [];
+  for (const entry of days) {
+    const column = chart.querySelector(`.stack-column[data-date="${entry.date}"]`);
+    if (!column) continue;
+    const veil = document.createElement("i");
+    veil.className = "special-veil " + (entry.kind === "rest" ? "is-rest" : "is-adjust");
+    veil.style.left = `${column.offsetLeft}px`;
+    veil.style.width = `${column.offsetWidth}px`;
+    veil.dataset.label = entry.kind === "rest" ? "休" : "调";
+    veil.title = entry.kind === "rest" ? "每周休息日" : "每月调整日";
+    chart.append(veil);
+  }
+}
+
 function renderStackChart(payload) {
   hideChartTooltip();
   // 刻度固定 0–12h；绘图区上方预留 2h 余量，让 12h 以上的柱体越过 12 线
@@ -748,6 +803,7 @@ function renderStackChart(payload) {
     const sleepClass = record.sleep_ok ? " sleep-ok" : "";
     return `<button class="stack-column ${total ? "has-hours" : "no-hours"}${sleepClass}" type="button" data-date="${record.study_date}" aria-pressed="false" aria-label="${record.study_date} ${record.weekday}，${summary}${record.sleep_ok ? "，睡眠达标" : ""}" style="height:${Math.max(totalHeight, total ? 1 : 0)}%"><span class="column-total">${total ? formatTime(total) : ""}</span>${segments}</button>`;
   }).join("");
+  renderSpecialVeils(payload);
   // 横坐标只在周一打点，标注「本月第几个周一」，方便按周对照
   let weekNo = 0;
   weekAxisStarts = [];
@@ -853,6 +909,7 @@ function renderRhythm(payload) {
 }
 
 function renderMonth(payload) {
+  state.specialDays = payload.special_days || [];
   renderStackChart(payload);
   $("#monthLabel").textContent = `${payload.year}.${String(payload.month_number).padStart(2, "0")}`;
   $("#totalHours").textContent = formatTime(payload.totals.total);
@@ -927,6 +984,9 @@ $("#manualToggle").addEventListener("click", () => {
   applyManualOpen();
 });
 $("#importJournal").addEventListener("click", importDay);
+for (const button of document.querySelectorAll("#specialPicks button")) {
+  button.addEventListener("click", () => setSpecialKind(button.dataset.kind));
+}
 ["#quickMorning", "#quickAfternoon", "#quickEvening", "#quickSport", "#quickLlm", "#quickResearch", "#quickWork", "#quickNewSport"].forEach((selector) => {
   const input = $(selector);
   input.addEventListener("change", () => {

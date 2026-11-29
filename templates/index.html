@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="按月份记录核心科研、项目开发、其它事务、运动兴趣四类时长的本地仪表盘">
   <title>时间统计 · 个人管理</title>
-  <link rel="stylesheet" href="/static/style.css?v=78">
+  <link rel="stylesheet" href="/static/style.css?v=80">
   <link rel="stylesheet" href="/static/nav.css?v=6">
   <script defer src="/static/nav.js?v=8"></script>
 
@@ -211,6 +211,10 @@ pre, code, kbd, samp, .mono{
         <div class="quick-editor-title">
           <span id="quickModeLabel">当天记录</span>
           <strong id="quickDateLabel">选择一根柱子开始</strong>
+          <div class="special-picks" id="specialPicks" hidden>
+            <button type="button" data-kind="rest" title="标记为每周休息日">休息日</button>
+            <button type="button" data-kind="adjust" title="标记为每月调整日">调整日</button>
+          </div>
           <small id="quickSaveState">0.5 小时为单位，修改后保存</small>
         </div>
         <div class="quick-fields">
@@ -375,6 +379,6 @@ pre, code, kbd, samp, .mono{
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#32d74b" opacity=".16"/><path d="M6 10.2l2.6 2.6L14 7.2" fill="none" stroke="#32d74b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span></span>
   </div>
-  <script src="/static/app.js?v=68"></script>
+  <script src="/static/app.js?v=69"></script>
 </body>
 </html>
