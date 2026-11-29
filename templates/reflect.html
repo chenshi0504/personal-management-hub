@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
   <title>知行合一 · 个人管理</title>
-  <link rel="stylesheet" href="/static/style.css?v=80">
+  <link rel="stylesheet" href="/static/style.css?v=81">
   <link rel="stylesheet" href="/static/nav.css?v=6">
-  <link rel="stylesheet" href="/static/reflect.css?v=6">
+  <link rel="stylesheet" href="/static/reflect.css?v=8">
   <script defer src="/static/nav.js?v=10"></script>
-  <script defer src="/static/reflect.js?v=5"></script>
+  <script defer src="/static/reflect.js?v=7"></script>
   {% include "_theme.html" %}
 </head>
 <body class="reflect-page">
@@ -55,6 +55,27 @@
       </section>
     </div>
   </main>
+
+  <div class="reflect-modal" id="reflectModal" hidden>
+    <div class="reflect-sheet" role="dialog" aria-modal="true" aria-labelledby="modalHeading">
+      <header class="sheet-head">
+        <span id="modalHeading">编辑子命题</span>
+        <button class="sheet-close" id="modalClose" type="button" aria-label="关闭">×</button>
+      </header>
+      <input class="sheet-title" id="modalTitle" maxlength="60" placeholder="子命题">
+      <label class="sheet-field"><span>调查</span><textarea id="modalProbe" rows="6"></textarea></label>
+      <label class="sheet-field"><span>分析</span><textarea id="modalAnalysis" rows="6"></textarea></label>
+      <label class="sheet-field"><span>行动</span><textarea id="modalAction" rows="6"></textarea></label>
+      <footer class="sheet-foot">
+        <span class="sheet-state" id="modalState"></span>
+        <div class="sheet-actions">
+          <button class="sheet-ghost is-danger" id="modalDelete" type="button">删除</button>
+          <button class="sheet-ghost" id="modalCancel" type="button">取消</button>
+          <button class="sheet-primary" id="modalSave" type="button">保存</button>
+        </div>
+      </footer>
+    </div>
+  </div>
 
   <div class="reflect-toast" id="reflectToast" role="status" aria-live="polite" hidden></div>
 </body>

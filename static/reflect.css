@@ -171,41 +171,41 @@
 .reflect-item-title {
   flex: 1;
   min-width: 0;
-  padding-right: 16px;
-  padding: 2px 4px;
-  border: 0;
-  border-bottom: 1px dashed transparent;
+  padding: 7px 9px;
+  border: 1px solid var(--mx-border);
+  border-radius: 8px;
   color: var(--mx-text);
-  background: transparent;
+  background: var(--mx-bg);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
+  min-height: 40px;
   resize: none;
   overflow: hidden;
   field-sizing: content;
 }
-.reflect-item-title:hover { border-bottom-color: var(--mx-border); }
-.reflect-item-title:focus { outline: none; border-bottom-color: #8fd694; }
-.reflect-item-del {
-  position: absolute;
-  top: 7px;
-  right: 8px;
+.reflect-item-title:hover { border-color: var(--mx-text-4); }
+.reflect-item-title:focus { outline: none; border-color: color-mix(in srgb, #8fd694 55%, transparent); }
+.reflect-item-expand {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 24px;
+  height: 24px;
   padding: 0;
+  border: 1px solid transparent;
   border-radius: 6px;
+  color: var(--mx-text-3);
+  background: transparent;
+  font-size: 12px;
   line-height: 1;
-  opacity: 0;
+  opacity: .8;
   border: 1px solid var(--mx-border);
   border-radius: 7px;
   color: var(--mx-text-3);
   background: transparent;
   font-size: 11px;
 }
-.reflect-row:hover .reflect-item-del { opacity: 1; }
-.reflect-item-del:hover { color: #ff8d9e; border-color: rgba(250, 45, 85, .5); }
+.reflect-item-expand:hover { opacity: 1; color: var(--mx-text); border-color: var(--mx-border); }
 
 
 .reflect-add {
@@ -254,3 +254,95 @@ html[data-theme="light"] .reflect-add { color: #1a6b39; background: #f1faf3; }
   .reflect-theme { position: static; min-height: 0; }
   #reflectTheme { min-height: 120px; font-size: 15px; }
 }
+
+/* 展开编辑：像打开一个 txt 窗口 */
+.reflect-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 8, 10, .62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.reflect-modal[hidden] { display: none; }
+.reflect-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(760px, 100%);
+  max-height: calc(100vh - 60px);
+  padding: 18px 20px 16px;
+  border: 1px solid color-mix(in srgb, #1f7a46 34%, var(--mx-border));
+  border-radius: 16px;
+  background: var(--mx-panel);
+  box-shadow: 0 26px 70px rgba(0, 0, 0, .45);
+  overflow: auto;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-head span { color: #9fe0b0; font-size: 11px; letter-spacing: 1.4px; }
+.sheet-close {
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--mx-border);
+  border-radius: 7px;
+  color: var(--mx-text-3);
+  background: transparent;
+  font-size: 15px;
+  line-height: 1;
+}
+.sheet-title {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--mx-border);
+  border-radius: 9px;
+  color: var(--mx-text);
+  background: var(--mx-bg);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+.sheet-field { display: flex; flex-direction: column; gap: 6px; }
+.sheet-field > span { color: var(--mx-text-3); font-size: 10.5px; letter-spacing: 1px; }
+.sheet-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--mx-border);
+  border-radius: 9px;
+  color: var(--mx-text);
+  background: var(--mx-bg);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.75;
+  resize: vertical;
+}
+.sheet-title:focus,
+.sheet-field textarea:focus {
+  outline: none;
+  border-color: color-mix(in srgb, #8fd694 55%, transparent);
+}
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 2px;
+}
+.sheet-state { color: var(--mx-text-3); font-size: 11px; }
+.sheet-actions { display: flex; gap: 8px; }
+.sheet-ghost, .sheet-primary {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  font-size: 12.5px;
+}
+.sheet-ghost { border: 1px solid var(--mx-border); color: var(--mx-text-2); background: transparent; }
+.sheet-ghost:hover { color: var(--mx-text); border-color: var(--mx-text-3); }
+.sheet-ghost.is-danger:hover { color: #ff8d9e; border-color: rgba(250, 45, 85, .5); }
+.sheet-primary { border: 0; color: #08210f; background: #8fd694; font-weight: 600; }
+.sheet-primary:hover { background: #a4e2a8; }
+html[data-theme="light"] .reflect-sheet { background: #ffffff; border-color: #cfe7d6; }
+html[data-theme="light"] .sheet-title, html[data-theme="light"] .sheet-field textarea { background: #f7f9f7; }

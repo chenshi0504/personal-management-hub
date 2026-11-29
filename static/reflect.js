@@ -78,8 +78,6 @@ function partCell(item, key, label) {
   area.value = item[key] || "";
   area.rows = 2;
   area.maxLength = 4000;
-  area.placeholder = label === "调查" ? "看到了什么、数据是什么"
-    : label === "分析" ? "为什么会这样" : "接下来具体做什么";
   area.setAttribute("aria-label", label);
   autoGrow(area);
   area.addEventListener("input", () => autoGrow(area));
@@ -125,22 +123,14 @@ function itemCard(item, index) {
       toast(`没保存：${error.message}`);
     }
   });
-  const del = document.createElement("button");
-  del.className = "reflect-item-del";
-  del.type = "button";
-  del.textContent = "×";
-  del.title = "删除子命题";
-  del.addEventListener("click", async () => {
-    if (!window.confirm(`删除「${item.title}」？`)) return;
-    try {
-      await api(`/api/reflect/items/${item.id}`, { method: "DELETE" });
-      await load();
-      toast("已删除");
-    } catch (error) {
-      toast(`删除失败：${error.message}`);
-    }
-  });
-  titleBox.append(badge, title, del);
+  const expand = document.createElement("button");
+  expand.className = "reflect-item-expand";
+  expand.type = "button";
+  expand.textContent = "⤢";
+  expand.title = "展开编辑";
+  expand.setAttribute("aria-label", "展开编辑");
+  expand.addEventListener("click", () => openModal(item));
+  titleBox.append(badge, title, expand);
 
   row.append(
     titleBox,
@@ -161,6 +151,58 @@ function renderItems() {
     return;
   }
   items.forEach((item, index) => itemsBox.append(itemCard(item, index)));
+  // 布局定下来后再量一次高度，标题和正文才不会被裁
+  requestAnimationFrame(() => {
+    itemsBox.querySelectorAll("textarea").forEach((area) => autoGrow(area));
+  });
+}
+
+let modalItem = null;
+
+function openModal(item) {
+  modalItem = item;
+  $("modalTitle").value = item.title;
+  $("modalProbe").value = item.probe || "";
+  $("modalAnalysis").value = item.analysis || "";
+  $("modalAction").value = item.action || "";
+  $("modalState").textContent = "";
+  $("reflectModal").hidden = false;
+  $("modalTitle").focus();
+}
+
+function closeModal() {
+  modalItem = null;
+  $("reflectModal").hidden = true;
+}
+
+async function saveModal() {
+  if (!modalItem) return;
+  const title = $("modalTitle").value.trim() || modalItem.title;
+  const probe = $("modalProbe").value.trim();
+  const analysis = $("modalAnalysis").value.trim();
+  const action = $("modalAction").value.trim();
+  $("modalState").textContent = "保存中…";
+  try {
+    await patchJson(`/api/reflect/items/${modalItem.id}`, { title, probe, analysis, action });
+    closeModal();
+    await load();
+    toast("已保存");
+  } catch (error) {
+    $("modalState").textContent = `没保存：${error.message}`;
+  }
+}
+
+async function deleteModal() {
+  if (!modalItem) return;
+  if (!window.confirm(`删除「${modalItem.title}」？`)) return;
+  try {
+    await api(`/api/reflect/items/${modalItem.id}`, { method: "DELETE" });
+    closeModal();
+    await load();
+    toast("已删除");
+  } catch (error) {
+    $("modalState").textContent = `删除失败：${error.message}`;
+  }
 }
 
 async function load() {
@@ -236,6 +278,18 @@ $("reflectAdd").addEventListener("click", async () => {
   } catch (error) {
     toast(`添加失败：${error.message}`);
   }
+});
+
+$("modalClose").addEventListener("click", closeModal);
+$("modalCancel").addEventListener("click", closeModal);
+$("modalSave").addEventListener("click", saveModal);
+$("modalDelete").addEventListener("click", deleteModal);
+$("reflectModal").addEventListener("click", (event) => {
+  if (event.target === $("reflectModal")) closeModal();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !$("reflectModal").hidden) closeModal();
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter" && !$("reflectModal").hidden) saveModal();
 });
 
 month = defaultMonth();
