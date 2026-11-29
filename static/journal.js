@@ -53,7 +53,7 @@ function renderStudy(result, day) {
   const sleepLabel = byScore ? "睡眠评分" : "睡眠时长";
   el("metrics").replaceChildren(
     metric("学习合计", `${record.study_total} 小时`, detail),
-    metric("运动兴趣", `${record.sport} 小时`),
+    metric("体育兴趣", `${record.sport} 小时`),
     metric(sleepLabel, sleep, byScore ? "iWatch" : "")
   );
   return `学习${record.study_total}小时，运动${record.sport}小时，${sleepLabel}${sleep.replace(" ", "")}。`;

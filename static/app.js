@@ -155,7 +155,7 @@ function setQuickSaveState(text, saved = false) {
   state.classList.toggle("is-saved", saved);
 }
 
-// 只看颜色一一对应的四类：科研→深绿、开发→浅绿、其它事务→黄、运动娱乐→蓝。
+// 只看颜色一一对应的四类：科研→深绿、开发→浅绿、其它事务→黄、体育兴趣→蓝。
 // 陪伴亲友（绿）、其他事项（灰）不在这四类里，不导入。
 const SCHEDULE_TO_STUDY = {
   research: "llm",
@@ -592,7 +592,7 @@ function showChartTooltip(dateValue, column) {
   const columnRect = column.getBoundingClientRect();
   const isNew = record.scheme === "new";
   const definitions = isNew
-    ? [["llm", "核心科研", "llm_or"], ["research", "项目开发", "research_other"], ["work", "其它事务", "admin_work"], ["sport-new", "运动兴趣", "sport"]]
+    ? [["llm", "核心科研", "llm_or"], ["research", "项目开发", "research_other"], ["work", "其它事务", "admin_work"], ["sport-new", "体育兴趣", "sport"]]
     : [["morning", "上午", "morning"], ["afternoon", "下午", "afternoon"], ["evening", "晚上", "evening"], ["sport", "运动", "sport"]];
   const rows = definitions
     .filter(([, , key]) => Number(record[key]) > 0)
@@ -798,7 +798,7 @@ function renderStackChart(payload) {
       return `<i class="stack-segment ${className}${capTop}${capBottom}" style="height:${part(record[field])}"></i>`;
     }).join("");
     const summary = isNew
-      ? `核心科研 ${formatTime(record.llm_or)} 小时，项目开发 ${formatTime(record.research_other)} 小时，其它事务 ${formatTime(record.admin_work)} 小时，运动兴趣 ${formatTime(record.sport)} 小时，合计 ${formatTime(total)} 小时`
+      ? `核心科研 ${formatTime(record.llm_or)} 小时，项目开发 ${formatTime(record.research_other)} 小时，其它事务 ${formatTime(record.admin_work)} 小时，体育兴趣 ${formatTime(record.sport)} 小时，合计 ${formatTime(total)} 小时`
       : `上午 ${formatTime(record.morning)} 小时，下午 ${formatTime(record.afternoon)} 小时，晚上 ${formatTime(record.evening)} 小时，运动 ${formatTime(record.sport)} 小时，合计 ${formatTime(total)} 小时`;
     const sleepClass = record.sleep_ok ? " sleep-ok" : "";
     return `<button class="stack-column ${total ? "has-hours" : "no-hours"}${sleepClass}" type="button" data-date="${record.study_date}" aria-pressed="false" aria-label="${record.study_date} ${record.weekday}，${summary}${record.sleep_ok ? "，睡眠达标" : ""}" style="height:${Math.max(totalHeight, total ? 1 : 0)}%"><span class="column-total">${total ? formatTime(total) : ""}</span>${segments}</button>`;
@@ -855,7 +855,7 @@ function renderRhythm(payload) {
     percentages[0] > 35,   // 核心科研 超过 35%
     percentages[1] > 25,   // 项目开发 超过 25%
     percentages[2] < 30,   // 其它事务 低于 30%
-    percentages[3] > 5,    // 运动兴趣 超过 5%
+    percentages[3] > 5,    // 体育兴趣 超过 5%
   ];
   ["llm", "research", "work", "sport-new"].forEach((key, index) => {
     const item = document.querySelector(`.rhythm-item.${key}`);

@@ -51,7 +51,7 @@ SCHEDULE_CATEGORIES = [
     {"id": "research", "name": "核心科研", "color": "#fa2d55"},
     {"id": "dev", "name": "项目开发", "color": "#f59e0b"},
     {"id": "admin", "name": "其它事务", "color": "#f2c744"},
-    {"id": "sport", "name": "运动娱乐", "color": "#4a9fe0"},
+    {"id": "sport", "name": "体育兴趣", "color": "#4a9fe0"},
     {"id": "family", "name": "陪伴亲友", "color": "#34c759"},
     {"id": "other", "name": "其他事项", "color": "#8e8e93"},
 ]
@@ -933,7 +933,7 @@ def training_month_payload(month_value):
 
 
 def sync_study_sport(db, train_date, hours):
-    """训练总时长回写到学习月度页的「运动兴趣」，两处口径保持一致。"""
+    """训练总时长回写到学习月度页的「体育兴趣」，两处口径保持一致。"""
     day = date.fromisoformat(train_date)
     if day < NEW_SCHEME_START:
         return
