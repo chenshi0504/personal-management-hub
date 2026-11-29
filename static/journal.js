@@ -115,11 +115,32 @@ function summary(work, study) {
   return (chars.length <= available ? work : chars.slice(0, available - 1).join("") + "…") + study;
 }
 
+// 默认落在前一天：日志一般是第二天回看，昨天多半才有内容
+async function pickDefaultDay() {
+  const cursor = new Date(`${today}T00:00:00Z`);
+  for (let step = 0; step < 7; step += 1) {
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+    const candidate = cursor.toISOString().slice(0, 10);
+    if (!validDay(candidate)) break;
+    try {
+      const response = await fetch(`/static/journals/${candidate}.json`, {
+        method: "HEAD",
+        cache: "no-store",
+      });
+      if (response.ok) return candidate;
+    } catch (error) {
+      /* 读不到就继续往前找 */
+    }
+  }
+  return today;
+}
+
 let renderId = 0;
 async function render() {
   const id = ++renderId;
   const param = new URLSearchParams(location.search).get("date");
-  const day = validDay(param) ? param : today;
+  const day = validDay(param) ? param : await pickDefaultDay();
+  if (id !== renderId) return;
   calendar.value = day;
   el("dateLabel").textContent = dateLabel.format(new Date(`${day}T00:00:00Z`));
   el("dateLabel").dateTime = day;
