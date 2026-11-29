@@ -118,11 +118,30 @@ function itemCard(item, index) {
   badge.textContent = String(index + 1);
   titleBox.append(badge, fieldCell(item, "title", "子命题"));
 
+  const del = document.createElement("button");
+  del.className = "reflect-row-del";
+  del.type = "button";
+  del.textContent = "×";
+  del.title = "删除这条子命题";
+  del.setAttribute("aria-label", "删除这条子命题");
+  del.addEventListener("click", async (event) => {
+    event.stopPropagation();
+    if (!window.confirm(`删除「${item.title}」？`)) return;
+    try {
+      await api(`/api/reflect/items/${item.id}`, { method: "DELETE" });
+      await load();
+      toast("已删除");
+    } catch (error) {
+      toast(`删除失败：${error.message}`);
+    }
+  });
+
   row.append(
     titleBox,
     fieldCell(item, "probe", "调查"),
     fieldCell(item, "analysis", "分析"),
     fieldCell(item, "action", "行动"),
+    del,
   );
   return row;
 }

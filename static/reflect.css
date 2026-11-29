@@ -358,3 +358,27 @@ html[data-theme="light"] .sheet-title, html[data-theme="light"] .sheet-text { ba
 .sheet-ghost.is-pdf { border-style: dashed; color: var(--mx-text-2); }
 .sheet-ghost.is-pdf:hover { color: #b9e6c4; border-color: color-mix(in srgb, #8fd694 50%, transparent); }
 html[data-theme="light"] .reflect-cell-view { background: #f7f9f7; }
+
+/* 每张卡右上角的删除：默认灰，hover 变红 */
+.reflect-row-del {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--mx-border);
+  border-radius: 50%;
+  color: var(--mx-text-4);
+  background: var(--mx-panel);
+  font-size: 12px;
+  line-height: 1;
+  opacity: .65;
+  transition: color .15s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+}
+.reflect-row:hover .reflect-row-del { opacity: 1; }
+.reflect-row-del:hover {
+  color: #ffffff;
+  background: #fa2d55;
+  border-color: #fa2d55;
+}
