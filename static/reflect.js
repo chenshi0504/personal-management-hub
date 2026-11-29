@@ -72,27 +72,39 @@ function renderTheme() {
   }
 }
 
-function partCell(item, key, label) {
-  const area = document.createElement("textarea");
-  area.className = "reflect-cell";
-  area.value = item[key] || "";
-  area.rows = 2;
-  area.maxLength = 4000;
-  area.setAttribute("aria-label", label);
-  autoGrow(area);
-  area.addEventListener("input", () => autoGrow(area));
-  area.addEventListener("blur", async () => {
-    const value = area.value.trim();
-    if (value === (item[key] || "")) return;
-    try {
-      const saved = await patchJson(`/api/reflect/items/${item.id}`, { [key]: value });
-      item[key] = saved[key];
-      toast("已保存");
-    } catch (error) {
-      toast(`没保存：${error.message}`);
-    }
-  });
-  return area;
+const FIELD_LABELS = { title: "子命题", probe: "调查", analysis: "分析", action: "行动" };
+
+// 行内只露第一行，完整内容点开看
+function firstLine(text) {
+  const value = String(text || "").trim();
+  if (!value) return "";
+  return value.split("\n")[0];
+}
+
+function fieldCell(item, key, label) {
+  const box = document.createElement("div");
+  box.className = "reflect-cell-box";
+
+  const view = document.createElement("button");
+  view.type = "button";
+  view.className = "reflect-cell-view";
+  const line = firstLine(item[key]);
+  view.textContent = line || "—";
+  if (!line) view.classList.add("is-empty");
+  view.title = "点击编辑";
+  view.addEventListener("click", () => openField(item, key));
+  box.append(view);
+
+  const expand = document.createElement("button");
+  expand.type = "button";
+  expand.className = "reflect-cell-expand";
+  expand.textContent = "⤢";
+  expand.title = `展开编辑${label}`;
+  expand.setAttribute("aria-label", `展开编辑${label}`);
+  expand.addEventListener("click", () => openField(item, key));
+  box.append(expand);
+
+  return box;
 }
 
 function itemCard(item, index) {
@@ -104,39 +116,13 @@ function itemCard(item, index) {
   const badge = document.createElement("span");
   badge.className = "reflect-index";
   badge.textContent = String(index + 1);
-  const title = document.createElement("textarea");
-  title.className = "reflect-item-title";
-  title.value = item.title;
-  title.maxLength = 60;
-  title.rows = 2;
-  title.placeholder = "子命题";
-  autoGrow(title);
-  title.addEventListener("input", () => autoGrow(title));
-  title.addEventListener("blur", async () => {
-    const value = title.value.trim();
-    if (!value || value === item.title) return;
-    try {
-      const saved = await patchJson(`/api/reflect/items/${item.id}`, { title: value });
-      item.title = saved.title;
-      toast("已保存");
-    } catch (error) {
-      toast(`没保存：${error.message}`);
-    }
-  });
-  const expand = document.createElement("button");
-  expand.className = "reflect-item-expand";
-  expand.type = "button";
-  expand.textContent = "⤢";
-  expand.title = "展开编辑";
-  expand.setAttribute("aria-label", "展开编辑");
-  expand.addEventListener("click", () => openModal(item));
-  titleBox.append(badge, title, expand);
+  titleBox.append(badge, fieldCell(item, "title", "子命题"));
 
   row.append(
     titleBox,
-    partCell(item, "probe", "调查"),
-    partCell(item, "analysis", "分析"),
-    partCell(item, "action", "行动"),
+    fieldCell(item, "probe", "调查"),
+    fieldCell(item, "analysis", "分析"),
+    fieldCell(item, "action", "行动"),
   );
   return row;
 }
@@ -151,39 +137,40 @@ function renderItems() {
     return;
   }
   items.forEach((item, index) => itemsBox.append(itemCard(item, index)));
-  // 布局定下来后再量一次高度，标题和正文才不会被裁
-  requestAnimationFrame(() => {
-    itemsBox.querySelectorAll("textarea").forEach((area) => autoGrow(area));
-  });
 }
 
 let modalItem = null;
+let modalKey = "probe";
 
-function openModal(item) {
+function openField(item, key) {
   modalItem = item;
-  $("modalTitle").value = item.title;
-  $("modalProbe").value = item.probe || "";
-  $("modalAnalysis").value = item.analysis || "";
-  $("modalAction").value = item.action || "";
+  modalKey = key;
+  const isTitle = key === "title";
+  $("modalHeading").textContent = `编辑「${FIELD_LABELS[key]}」`;
+  $("modalTitle").hidden = !isTitle;
+  $("modalBody").hidden = isTitle;
+  $("modalPdf").hidden = isTitle;
+  $("modalTitle").value = isTitle ? item.title : "";
+  $("modalText").value = isTitle ? "" : (item[key] || "");
   $("modalState").textContent = "";
   $("reflectModal").hidden = false;
-  $("modalTitle").focus();
+  (isTitle ? $("modalTitle") : $("modalText")).focus();
 }
 
 function closeModal() {
   modalItem = null;
   $("reflectModal").hidden = true;
+  $("modalFile").value = "";
 }
 
 async function saveModal() {
   if (!modalItem) return;
-  const title = $("modalTitle").value.trim() || modalItem.title;
-  const probe = $("modalProbe").value.trim();
-  const analysis = $("modalAnalysis").value.trim();
-  const action = $("modalAction").value.trim();
+  const body = modalKey === "title"
+    ? { title: $("modalTitle").value.trim() || modalItem.title }
+    : { [modalKey]: $("modalText").value.trim() };
   $("modalState").textContent = "保存中…";
   try {
-    await patchJson(`/api/reflect/items/${modalItem.id}`, { title, probe, analysis, action });
+    await patchJson(`/api/reflect/items/${modalItem.id}`, body);
     closeModal();
     await load();
     toast("已保存");
@@ -202,6 +189,25 @@ async function deleteModal() {
     toast("已删除");
   } catch (error) {
     $("modalState").textContent = `删除失败：${error.message}`;
+  }
+}
+
+async function importPdf(file) {
+  if (!file || !modalItem) return;
+  $("modalState").textContent = `正在读 ${file.name}…`;
+  const form = new FormData();
+  form.append("file", file);
+  try {
+    const response = await fetch("/api/parse-pdf", { method: "POST", body: form });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || String(response.status));
+    const current = $("modalText").value.trim();
+    $("modalText").value = current ? `${current}\n${data.text}` : data.text;
+    $("modalState").textContent = `已读入 ${data.pages} 页文本`;
+  } catch (error) {
+    $("modalState").textContent = `导入失败：${error.message}`;
+  } finally {
+    $("modalFile").value = "";
   }
 }
 
@@ -284,6 +290,8 @@ $("modalClose").addEventListener("click", closeModal);
 $("modalCancel").addEventListener("click", closeModal);
 $("modalSave").addEventListener("click", saveModal);
 $("modalDelete").addEventListener("click", deleteModal);
+$("modalPdf").addEventListener("click", () => $("modalFile").click());
+$("modalFile").addEventListener("change", () => importPdf($("modalFile").files[0]));
 $("reflectModal").addEventListener("click", (event) => {
   if (event.target === $("reflectModal")) closeModal();
 });

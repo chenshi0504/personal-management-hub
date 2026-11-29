@@ -116,9 +116,10 @@
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1.25fr) minmax(0, 1.05fr) minmax(0, 1.05fr);
   gap: 10px;
   padding: 0 12px 0 12px;
-  color: var(--mx-text-3);
-  font-size: 12px;
-  letter-spacing: 1.2px;
+  color: var(--mx-text-2);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: .6px;
 }
 .reflect-items { display: flex; flex-direction: column; gap: 10px; }
 .reflect-row {
@@ -133,29 +134,48 @@
 }
 .reflect-row-title {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
-.reflect-cell {
+.reflect-cell-box { position: relative; min-width: 0; }
+.reflect-cell-view {
+  display: block;
   width: 100%;
-  min-height: 56px;
-  padding: 9px 11px;
+  min-height: 44px;
+  padding: 10px 30px 10px 11px;
+  overflow: hidden;
   border: 1px solid var(--mx-border);
   border-radius: 8px;
   color: var(--mx-text);
   background: var(--mx-bg);
   font-family: inherit;
   font-size: 15px;
-  line-height: 1.75;
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
+  line-height: 1.5;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.reflect-cell:focus {
-  outline: none;
-  border-color: color-mix(in srgb, #8fd694 55%, transparent);
+.reflect-cell-view:hover { border-color: color-mix(in srgb, #8fd694 40%, var(--mx-border)); }
+.reflect-cell-view.is-empty { color: var(--mx-text-4); }
+.reflect-cell-expand {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--mx-text-3);
+  background: transparent;
+  font-size: 11px;
+  line-height: 1;
+  opacity: .5;
 }
+.reflect-cell-box:hover .reflect-cell-expand { opacity: 1; }
+.reflect-cell-expand:hover { color: var(--mx-text); border-color: var(--mx-border); }
 .reflect-index {
   flex: none;
   width: 22px;
@@ -168,25 +188,8 @@
   line-height: 22px;
   text-align: center;
 }
-.reflect-item-title {
-  flex: 1;
-  min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid var(--mx-border);
-  border-radius: 8px;
-  color: var(--mx-text);
-  background: var(--mx-bg);
-  font-family: inherit;
-  font-size: 16.5px;
-  font-weight: 600;
-  line-height: 1.55;
-  min-height: 46px;
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
-}
-.reflect-item-title:hover { border-color: var(--mx-text-4); }
-.reflect-item-title:focus { outline: none; border-color: color-mix(in srgb, #8fd694 55%, transparent); }
+.reflect-row-title .reflect-cell-view { font-weight: 600; font-size: 16px; }
+.reflect-row .reflect-cell-box { min-width: 0; }
 .reflect-item-expand {
   flex: none;
   width: 24px;
@@ -307,20 +310,22 @@ html[data-theme="light"] .reflect-add { color: #1a6b39; background: #f1faf3; }
 }
 .sheet-field { display: flex; flex-direction: column; gap: 6px; }
 .sheet-field > span { color: var(--mx-text-3); font-size: 10.5px; letter-spacing: 1px; }
-.sheet-field textarea {
+.sheet-text {
   width: 100%;
   padding: 10px 12px;
+  width: 100%;
+  padding: 12px 14px;
   border: 1px solid var(--mx-border);
-  border-radius: 9px;
+  border-radius: 10px;
   color: var(--mx-text);
   background: var(--mx-bg);
   font-family: inherit;
-  font-size: 13px;
-  line-height: 1.75;
+  font-size: 14px;
+  line-height: 1.8;
   resize: vertical;
 }
 .sheet-title:focus,
-.sheet-field textarea:focus {
+.sheet-text:focus {
   outline: none;
   border-color: color-mix(in srgb, #8fd694 55%, transparent);
 }
@@ -345,4 +350,11 @@ html[data-theme="light"] .reflect-add { color: #1a6b39; background: #f1faf3; }
 .sheet-primary { border: 0; color: #08210f; background: #8fd694; font-weight: 600; }
 .sheet-primary:hover { background: #a4e2a8; }
 html[data-theme="light"] .reflect-sheet { background: #ffffff; border-color: #cfe7d6; }
-html[data-theme="light"] .sheet-title, html[data-theme="light"] .sheet-field textarea { background: #f7f9f7; }
+html[data-theme="light"] .sheet-title, html[data-theme="light"] .sheet-text { background: #f7f9f7; }
+
+.sheet-title[hidden], .sheet-body[hidden] { display: none; }
+.sheet-body { display: flex; flex-direction: column; }
+.sheet-tools { display: flex; gap: 8px; }
+.sheet-ghost.is-pdf { border-style: dashed; color: var(--mx-text-2); }
+.sheet-ghost.is-pdf:hover { color: #b9e6c4; border-color: color-mix(in srgb, #8fd694 50%, transparent); }
+html[data-theme="light"] .reflect-cell-view { background: #f7f9f7; }

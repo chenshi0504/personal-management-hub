@@ -754,6 +754,27 @@ def api_reflect_theme():
     return jsonify({"month": month, "theme": theme})
 
 
+@app.route("/api/parse-pdf", methods=["POST"])
+def api_parse_pdf():
+    file = request.files.get("file")
+    if not file:
+        return jsonify({"error": "没有收到文件"}), 400
+    try:
+        from pypdf import PdfReader
+        reader = PdfReader(file.stream)
+        chunks = []
+        for index, page in enumerate(reader.pages):
+            if index >= 20:
+                break
+            chunks.append(page.extract_text() or "")
+        text = "\n".join(chunks).strip()
+    except Exception as error:
+        return jsonify({"error": f"解析失败：{error}"}), 400
+    if not text:
+        return jsonify({"error": "这个 PDF 没有可提取的文字（可能是扫描件）"}), 400
+    return jsonify({"text": text[:8000], "pages": len(reader.pages)})
+
+
 @app.route("/api/reflect/items", methods=["POST"])
 def api_reflect_item_create():
     body = request.get_json(silent=True) or {}
