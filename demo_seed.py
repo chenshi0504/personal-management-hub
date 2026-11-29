@@ -31,7 +31,7 @@ def clear(db):
     for table in ("study_records", "plan_projects", "plan_tasks", "plan_items",
                   "plan_milestones", "plan_deadlines", "schedule_items",
                   "training_plans", "training_records", "hobby_plans",
-                  "hobby_records", "month_notes", "special_days"):
+                  "hobby_records", "month_notes", "special_days", "reflections"):
         try:
             db.execute("DELETE FROM %s" % table)
         except sqlite3.OperationalError:
@@ -339,6 +339,22 @@ def seed_special_days(db):
         )
 
 
+def seed_reflections(db):
+    """知行合一：两条虚构的阶段复盘。"""
+    entries = [
+        ("上个阶段 · 先跑通再说",
+         "一开始想把五个页面一次性做完，结果两周都在改细节。后来改成先把「日程能记、时间能看」跑通，剩下的按周补，反而快了。下次遇到范围大的事，先划一条能验收的线。"),
+        ("这个阶段 · 口径对齐",
+         "发现时间统计和日程对不上，追下去是自己把「陪伴亲友」也算进了「其它事务」。核对完口径才明白，统计错不是数字错，是分类的边界没想清楚。"),
+    ]
+    for offset, (period, body) in enumerate(entries):
+        stamp = (NOW[:10] + "T%02d:00:00" % (21 - offset))
+        db.execute(
+            "INSERT INTO reflections(period, body, created_at, updated_at) VALUES (?, ?, ?, ?)",
+            (period, body, stamp, stamp),
+        )
+
+
 def seed_month_note(db):
     month = TODAY.strftime("%Y-%m")
     db.execute(
@@ -357,6 +373,7 @@ def main():
     seed_training(db)
     seed_hobby(db)
     seed_special_days(db)
+    seed_reflections(db)
     seed_journals()
     seed_month_note(db)
     db.commit()

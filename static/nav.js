@@ -136,7 +136,7 @@
 
 /* 触控板横滑切板块：左滑去左边，右滑去右边，首尾循环 */
 (function () {
-  const ORDER = ["/planner", "/schedule", "/sport", "/time", "/journal"];
+  const ORDER = ["/planner", "/schedule", "/sport", "/time", "/journal", "/reflect"];
   const current = ORDER.indexOf(location.pathname);
   if (current === -1) return;
 

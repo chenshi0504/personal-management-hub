@@ -236,6 +236,15 @@ def init_db():
         (datetime.now().isoformat(timespec="seconds"),),
     )
     db.execute(
+        """CREATE TABLE IF NOT EXISTS reflections (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            period TEXT NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    db.execute(
         """CREATE TABLE IF NOT EXISTS special_days (
             day TEXT PRIMARY KEY,
             kind TEXT NOT NULL,
@@ -627,6 +636,11 @@ def journal():
     return render_template("journal.html")
 
 
+@app.route("/reflect")
+def reflect_page():
+    return render_template("reflect.html")
+
+
 @app.route("/api/month")
 def api_month():
     month_value = request.args.get("month") or date.today().strftime("%Y-%m")
@@ -634,6 +648,71 @@ def api_month():
         return jsonify(month_payload(month_value))
     except (ValueError, TypeError):
         return jsonify({"error": "月份格式应为 YYYY-MM"}), 400
+
+
+def reflection_payload(row):
+    return {
+        "id": row["id"],
+        "period": row["period"],
+        "body": row["body"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+@app.route("/api/reflections", methods=["GET"])
+def api_reflections():
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM reflections ORDER BY updated_at DESC, id DESC"
+    ).fetchall()
+    return jsonify({"entries": [reflection_payload(row) for row in rows]})
+
+
+@app.route("/api/reflections", methods=["POST"])
+def api_reflection_create():
+    body = request.get_json(silent=True) or {}
+    period = str(body.get("period") or "").strip()[:40]
+    text = str(body.get("body") or "").strip()[:2000]
+    if not period or not text:
+        return jsonify({"error": "阶段和正文都要填"}), 400
+    now = datetime.now().isoformat(timespec="seconds")
+    db = get_db()
+    cursor = db.execute(
+        "INSERT INTO reflections(period, body, created_at, updated_at) VALUES (?, ?, ?, ?)",
+        (period, text, now, now),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM reflections WHERE id=?", (cursor.lastrowid,)).fetchone()
+    return jsonify(reflection_payload(row)), 201
+
+
+@app.route("/api/reflections/<int:rid>", methods=["PATCH"])
+def api_reflection_update(rid):
+    body = request.get_json(silent=True) or {}
+    db = get_db()
+    row = db.execute("SELECT * FROM reflections WHERE id=?", (rid,)).fetchone()
+    if not row:
+        return jsonify({"error": "记录不存在"}), 404
+    period = str(body.get("period") or row["period"]).strip()[:40]
+    text = str(body.get("body") or row["body"]).strip()[:2000]
+    if not period or not text:
+        return jsonify({"error": "阶段和正文都要填"}), 400
+    db.execute(
+        "UPDATE reflections SET period=?, body=?, updated_at=? WHERE id=?",
+        (period, text, datetime.now().isoformat(timespec="seconds"), rid),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM reflections WHERE id=?", (rid,)).fetchone()
+    return jsonify(reflection_payload(row))
+
+
+@app.route("/api/reflections/<int:rid>", methods=["DELETE"])
+def api_reflection_delete(rid):
+    db = get_db()
+    db.execute("DELETE FROM reflections WHERE id=?", (rid,))
+    db.commit()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/special-days/<day>", methods=["PUT"])

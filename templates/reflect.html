@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>知行合一 · 个人管理</title>
+  <link rel="stylesheet" href="/static/style.css?v=80">
+  <link rel="stylesheet" href="/static/nav.css?v=6">
+  <link rel="stylesheet" href="/static/reflect.css?v=1">
+  <script defer src="/static/nav.js?v=9"></script>
+  <script defer src="/static/reflect.js?v=1"></script>
+  {% include "_theme.html" %}
+</head>
+<body class="reflect-page">
+  {% set active_page = 'reflect' %}{% include "_nav.html" %}
+
+  <main class="reflect-main">
+    <header class="reflect-head">
+      <div>
+        <span class="reflect-eyebrow">REFLECT</span>
+        <h1>知行合一</h1>
+        <p>每个阶段收尾时记一笔：调查到了什么，想明白了什么，下一步怎么改。</p>
+      </div>
+      <button class="reflect-add" id="reflectAdd" type="button"><span>＋</span>写一条</button>
+    </header>
+
+    <section class="reflect-form" id="reflectForm" hidden>
+      <label class="reflect-field">
+        <span>阶段</span>
+        <input id="reflectPeriod" type="text" maxlength="40" placeholder="例如 2026 年 11 月 · 第 4 周" autocomplete="off">
+      </label>
+      <label class="reflect-field">
+        <span>调查与反思</span>
+        <textarea id="reflectBody" rows="7" maxlength="2000" placeholder="做了什么、看到什么现象、原来的判断对不对、下次换什么做法"></textarea>
+      </label>
+      <div class="reflect-form-foot">
+        <span class="reflect-state" id="reflectState"></span>
+        <div class="reflect-form-actions">
+          <button class="reflect-ghost" id="reflectCancel" type="button">取消</button>
+          <button class="reflect-primary" id="reflectSave" type="button">保存</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="reflect-list" id="reflectList" aria-live="polite">
+      <p class="reflect-empty">正在读取…</p>
+    </section>
+  </main>
+
+  <div class="reflect-toast" id="reflectToast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
