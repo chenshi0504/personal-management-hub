@@ -57,17 +57,15 @@ function renderTheme() {
   autoGrow(themeInput);
 }
 
-function partRow(item, key, label) {
-  const row = document.createElement("div");
-  row.className = "reflect-part";
-  const tag = document.createElement("span");
-  tag.className = "reflect-part-tag";
-  tag.textContent = label;
+function partCell(item, key, label) {
   const area = document.createElement("textarea");
+  area.className = "reflect-cell";
   area.value = item[key] || "";
   area.rows = 2;
   area.maxLength = 4000;
-  area.placeholder = label === "调查" ? "看到了什么、数据是什么" : label === "分析" ? "为什么会这样" : "接下来具体做什么";
+  area.placeholder = label === "调查" ? "看到了什么、数据是什么"
+    : label === "分析" ? "为什么会这样" : "接下来具体做什么";
+  area.setAttribute("aria-label", label);
   autoGrow(area);
   area.addEventListener("input", () => autoGrow(area));
   area.addEventListener("blur", async () => {
@@ -81,24 +79,26 @@ function partRow(item, key, label) {
       toast(`没保存：${error.message}`);
     }
   });
-  row.append(tag, area);
-  return row;
+  return area;
 }
 
 function itemCard(item, index) {
-  const card = document.createElement("article");
-  card.className = "reflect-item";
+  const row = document.createElement("article");
+  row.className = "reflect-row";
 
-  const head = document.createElement("div");
-  head.className = "reflect-item-head";
+  const titleBox = document.createElement("div");
+  titleBox.className = "reflect-row-title";
   const badge = document.createElement("span");
   badge.className = "reflect-index";
   badge.textContent = String(index + 1);
-  const title = document.createElement("input");
+  const title = document.createElement("textarea");
   title.className = "reflect-item-title";
   title.value = item.title;
   title.maxLength = 60;
+  title.rows = 2;
   title.placeholder = "子命题";
+  autoGrow(title);
+  title.addEventListener("input", () => autoGrow(title));
   title.addEventListener("blur", async () => {
     const value = title.value.trim();
     if (!value || value === item.title) return;
@@ -113,7 +113,8 @@ function itemCard(item, index) {
   const del = document.createElement("button");
   del.className = "reflect-item-del";
   del.type = "button";
-  del.textContent = "删除";
+  del.textContent = "×";
+  del.title = "删除子命题";
   del.addEventListener("click", async () => {
     if (!window.confirm(`删除「${item.title}」？`)) return;
     try {
@@ -124,18 +125,15 @@ function itemCard(item, index) {
       toast(`删除失败：${error.message}`);
     }
   });
-  head.append(badge, title, del);
+  titleBox.append(badge, title, del);
 
-  const parts = document.createElement("div");
-  parts.className = "reflect-parts";
-  parts.append(
-    partRow(item, "probe", "调查"),
-    partRow(item, "analysis", "分析"),
-    partRow(item, "action", "行动"),
+  row.append(
+    titleBox,
+    partCell(item, "probe", "调查"),
+    partCell(item, "analysis", "分析"),
+    partCell(item, "action", "行动"),
   );
-
-  card.append(head, parts);
-  return card;
+  return row;
 }
 
 function renderItems() {
