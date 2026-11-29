@@ -4,6 +4,10 @@ const $ = (id) => document.getElementById(id);
 const monthInput = $("reflectMonth");
 const themeInput = $("reflectTheme");
 const themeState = $("themeState");
+const themeView = $("themeView");
+const themeEdit = $("themeEdit");
+const themeSave = $("themeSave");
+const themeCancel = $("themeCancel");
 const itemsBox = $("reflectItems");
 const toastBox = $("reflectToast");
 
@@ -11,6 +15,7 @@ let month = "";
 let theme = "";
 let items = [];
 let toastTimer = null;
+let editingTheme = false;
 
 function toast(message) {
   toastBox.textContent = message;
@@ -53,8 +58,18 @@ function autoGrow(area) {
 
 function renderTheme() {
   themeInput.value = theme;
-  themeState.textContent = theme ? "离开输入框自动保存" : "离开输入框自动保存";
-  autoGrow(themeInput);
+  themeInput.hidden = !editingTheme;
+  themeView.hidden = editingTheme;
+  themeEdit.hidden = editingTheme;
+  themeSave.hidden = !editingTheme;
+  themeCancel.hidden = !editingTheme;
+  themeView.textContent = theme || "点「修改」写下这个月的总命题。";
+  themeView.classList.toggle("is-empty", !theme);
+  themeState.textContent = editingTheme ? "改完点保存" : "";
+  if (editingTheme) {
+    autoGrow(themeInput);
+    themeInput.focus();
+  }
 }
 
 function partCell(item, key, label) {
@@ -154,6 +169,7 @@ async function load() {
     const data = await api(`/api/reflect?month=${month}`);
     theme = data.theme || "";
     items = data.items || [];
+    editingTheme = false;
     renderTheme();
     renderItems();
   } catch (error) {
@@ -173,13 +189,24 @@ function shiftMonth(delta) {
 }
 
 themeInput.addEventListener("input", () => autoGrow(themeInput));
-themeInput.addEventListener("blur", async () => {
+
+themeEdit.addEventListener("click", () => {
+  editingTheme = true;
+  renderTheme();
+});
+themeCancel.addEventListener("click", () => {
+  editingTheme = false;
+  themeInput.value = theme;
+  renderTheme();
+});
+themeSave.addEventListener("click", async () => {
   const value = themeInput.value.trim();
-  if (value === theme) return;
+  themeState.textContent = "保存中…";
   try {
     await patchJson("/api/reflect/theme", { month, theme: value });
     theme = value;
-    themeState.textContent = "总命题已保存";
+    editingTheme = false;
+    renderTheme();
     toast("总命题已保存");
   } catch (error) {
     themeState.textContent = `没保存：${error.message}`;

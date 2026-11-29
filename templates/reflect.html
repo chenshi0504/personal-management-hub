@@ -7,9 +7,9 @@
   <title>知行合一 · 个人管理</title>
   <link rel="stylesheet" href="/static/style.css?v=80">
   <link rel="stylesheet" href="/static/nav.css?v=6">
-  <link rel="stylesheet" href="/static/reflect.css?v=5">
+  <link rel="stylesheet" href="/static/reflect.css?v=6">
   <script defer src="/static/nav.js?v=10"></script>
-  <script defer src="/static/reflect.js?v=4"></script>
+  <script defer src="/static/reflect.js?v=5"></script>
   {% include "_theme.html" %}
 </head>
 <body class="reflect-page">
@@ -30,9 +30,17 @@
 
     <div class="reflect-layout">
       <aside class="reflect-theme">
-        <span class="reflect-theme-label">总命题</span>
-        <textarea id="reflectTheme" placeholder="这个月最想弄明白的一件事…" maxlength="200"></textarea>
-        <span class="reflect-hint" id="themeState">离开输入框自动保存</span>
+        <div class="reflect-theme-head">
+          <span class="reflect-theme-label">总命题</span>
+          <div class="theme-actions">
+            <button class="theme-btn" id="themeEdit" type="button">修改</button>
+            <button class="theme-btn is-ghost" id="themeCancel" type="button" hidden>取消</button>
+            <button class="theme-btn is-primary" id="themeSave" type="button" hidden>保存</button>
+          </div>
+        </div>
+        <div class="reflect-theme-view" id="themeView"></div>
+        <textarea id="reflectTheme" maxlength="200" hidden></textarea>
+        <span class="reflect-hint" id="themeState"></span>
       </aside>
 
       <section class="reflect-stage">
