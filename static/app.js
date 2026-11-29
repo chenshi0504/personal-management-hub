@@ -733,10 +733,13 @@ async function setSpecialKind(kind) {
   try {
     await api(`/api/special-days/${day}`, {
       method: "PUT",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ kind: next }),
     });
     state.specialDays = (state.specialDays || []).filter((item) => item.date !== day);
     if (next) state.specialDays.push({ date: day, kind: next });
+    // 同步写回 payload，否则「保存当天」重绘时会用旧列表把蒙层冲掉
+    if (state.payload) state.payload.special_days = state.specialDays;
     renderSpecialVeils({ special_days: state.specialDays });
     syncSpecialPicks(day);
     setQuickSaveState(
@@ -760,7 +763,6 @@ function renderSpecialVeils(payload) {
     veil.className = "special-veil " + (entry.kind === "rest" ? "is-rest" : "is-adjust");
     veil.style.left = `${column.offsetLeft}px`;
     veil.style.width = `${column.offsetWidth}px`;
-    veil.dataset.label = entry.kind === "rest" ? "休" : "调";
     veil.title = entry.kind === "rest" ? "每周休息日" : "每月调整日";
     chart.append(veil);
   }
