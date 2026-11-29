@@ -236,6 +236,27 @@ def init_db():
         (datetime.now().isoformat(timespec="seconds"),),
     )
     db.execute(
+        """CREATE TABLE IF NOT EXISTS reflect_months (
+            month TEXT PRIMARY KEY,
+            theme TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    db.execute(
+        """CREATE TABLE IF NOT EXISTS reflect_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            month TEXT NOT NULL,
+            title TEXT NOT NULL,
+            probe TEXT NOT NULL DEFAULT '',
+            analysis TEXT NOT NULL DEFAULT '',
+            action TEXT NOT NULL DEFAULT '',
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    db.execute(
         """CREATE TABLE IF NOT EXISTS reflections (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             period TEXT NOT NULL,
@@ -244,6 +265,20 @@ def init_db():
             updated_at TEXT NOT NULL
         )"""
     )
+    if not db.execute("SELECT COUNT(*) FROM reflect_items").fetchone()[0]:
+        try:
+            legacy = db.execute("SELECT * FROM reflections").fetchall()
+        except sqlite3.OperationalError:
+            legacy = []
+        stamp = datetime.now().isoformat(timespec="seconds")
+        for index, row in enumerate(legacy):
+            month = (row["created_at"] or stamp)[:7]
+            db.execute(
+                """INSERT INTO reflect_items
+                (month, title, probe, analysis, action, sort_order, created_at, updated_at)
+                VALUES (?, ?, ?, '', '', ?, ?, ?)""",
+                (month, row["period"][:60], row["body"], index, row["created_at"], row["updated_at"]),
+            )
     db.execute(
         """CREATE TABLE IF NOT EXISTS special_days (
             day TEXT PRIMARY KEY,
@@ -658,6 +693,123 @@ def reflection_payload(row):
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
     }
+
+
+def reflect_item_payload(row):
+    return {
+        "id": row["id"],
+        "month": row["month"],
+        "title": row["title"],
+        "probe": row["probe"],
+        "analysis": row["analysis"],
+        "action": row["action"],
+        "sort_order": row["sort_order"],
+        "created_at": row["created_at"],
+        "updated_at": row["updated_at"],
+    }
+
+
+def check_month(value):
+    month = str(value or "").strip()[:7]
+    try:
+        date.fromisoformat(month + "-01")
+    except ValueError:
+        return ""
+    return month
+
+
+@app.route("/api/reflect")
+def api_reflect_month():
+    month = check_month(request.args.get("month") or date.today().strftime("%Y-%m"))
+    if not month:
+        return jsonify({"error": "月份格式应为 YYYY-MM"}), 400
+    db = get_db()
+    row = db.execute("SELECT * FROM reflect_months WHERE month=?", (month,)).fetchone()
+    items = db.execute(
+        "SELECT * FROM reflect_items WHERE month=? ORDER BY sort_order, id", (month,)
+    ).fetchall()
+    return jsonify({
+        "month": month,
+        "theme": row["theme"] if row else "",
+        "theme_updated": row["updated_at"] if row else "",
+        "items": [reflect_item_payload(item) for item in items],
+    })
+
+
+@app.route("/api/reflect/theme", methods=["PATCH"])
+def api_reflect_theme():
+    body = request.get_json(silent=True) or {}
+    month = check_month(body.get("month"))
+    if not month:
+        return jsonify({"error": "月份格式应为 YYYY-MM"}), 400
+    theme = str(body.get("theme") or "").strip()[:200]
+    now = datetime.now().isoformat(timespec="seconds")
+    db = get_db()
+    db.execute(
+        """INSERT INTO reflect_months(month, theme, created_at, updated_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT(month) DO UPDATE SET theme=excluded.theme, updated_at=excluded.updated_at""",
+        (month, theme, now, now),
+    )
+    db.commit()
+    return jsonify({"month": month, "theme": theme})
+
+
+@app.route("/api/reflect/items", methods=["POST"])
+def api_reflect_item_create():
+    body = request.get_json(silent=True) or {}
+    month = check_month(body.get("month"))
+    if not month:
+        return jsonify({"error": "月份格式应为 YYYY-MM"}), 400
+    title = str(body.get("title") or "").strip()[:60] or "新的子命题"
+    now = datetime.now().isoformat(timespec="seconds")
+    db = get_db()
+    order = db.execute(
+        "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM reflect_items WHERE month=?", (month,)
+    ).fetchone()[0]
+    cursor = db.execute(
+        """INSERT INTO reflect_items(month, title, probe, analysis, action, sort_order, created_at, updated_at)
+        VALUES (?, ?, '', '', '', ?, ?, ?)""",
+        (month, title, order, now, now),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM reflect_items WHERE id=?", (cursor.lastrowid,)).fetchone()
+    return jsonify(reflect_item_payload(row)), 201
+
+
+@app.route("/api/reflect/items/<int:rid>", methods=["PATCH"])
+def api_reflect_item_update(rid):
+    body = request.get_json(silent=True) or {}
+    db = get_db()
+    row = db.execute("SELECT * FROM reflect_items WHERE id=?", (rid,)).fetchone()
+    if not row:
+        return jsonify({"error": "子命题不存在"}), 404
+    fields = {}
+    if "title" in body:
+        fields["title"] = str(body.get("title") or "").strip()[:60] or row["title"]
+    for key, limit in (("probe", 4000), ("analysis", 4000), ("action", 4000)):
+        if key in body:
+            fields[key] = str(body.get(key) or "").strip()[:limit]
+    if "sort_order" in body:
+        try:
+            fields["sort_order"] = int(body.get("sort_order"))
+        except (TypeError, ValueError):
+            pass
+    if not fields:
+        return jsonify({"error": "没有可修改的字段"}), 400
+    fields["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    assignments = ", ".join(f"{key}=?" for key in fields)
+    db.execute(f"UPDATE reflect_items SET {assignments} WHERE id=?", tuple(fields.values()) + (rid,))
+    db.commit()
+    row = db.execute("SELECT * FROM reflect_items WHERE id=?", (rid,)).fetchone()
+    return jsonify(reflect_item_payload(row))
+
+
+@app.route("/api/reflect/items/<int:rid>", methods=["DELETE"])
+def api_reflect_item_delete(rid):
+    db = get_db()
+    db.execute("DELETE FROM reflect_items WHERE id=?", (rid,))
+    db.commit()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/reflections", methods=["GET"])

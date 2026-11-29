@@ -340,18 +340,35 @@ def seed_special_days(db):
 
 
 def seed_reflections(db):
-    """知行合一：两条虚构的阶段复盘。"""
+    """知行合一：一个月一个总命题，下面挂子命题，每条分调查 / 分析 / 行动。"""
+    day = TODAY
+    if day.day >= 26:
+        year, index = (day.year + 1, 1) if day.month == 12 else (day.year, day.month + 1)
+    else:
+        year, index = day.year, day.month
+    month = "%04d-%02d" % (year, index)
+    stamp = NOW
+    db.execute(
+        """INSERT OR REPLACE INTO reflect_months(month, theme, created_at, updated_at)
+        VALUES (?, ?, ?, ?)""",
+        (month, "把「推进」从靠意志力，换成靠节奏", stamp, stamp),
+    )
     entries = [
-        ("上个阶段 · 先跑通再说",
-         "一开始想把五个页面一次性做完，结果两周都在改细节。后来改成先把「日程能记、时间能看」跑通，剩下的按周补，反而快了。下次遇到范围大的事，先划一条能验收的线。"),
-        ("这个阶段 · 口径对齐",
-         "发现时间统计和日程对不上，追下去是自己把「陪伴亲友」也算进了「其它事务」。核对完口径才明白，统计错不是数字错，是分类的边界没想清楚。"),
+        ("为什么每天的有效工作只有两小时",
+         "记了 14 天的时段，上午 9 到 11 点几乎不被打断，下午平均每 40 分钟被打断一次。",
+         "不是时间不够，是整块时间被会议和杂事切碎了，切换成本比想象中高。",
+         "把写作固定在 9 点前开始，会议尽量压到下午，晚上只做整理类的事。"),
+        ("为什么计划总在周三崩塌",
+         "前三周都排了 8 小时任务量，实际完成 5 小时左右，周三开始堆积。",
+         "排计划时按理想状态估算，没有给突发留余量，越堆越不想看。",
+         "每天只排 5 小时硬任务，留一格空白给突发；周末不再补债。"),
     ]
-    for offset, (period, body) in enumerate(entries):
-        stamp = (NOW[:10] + "T%02d:00:00" % (21 - offset))
+    for index, (title, probe, analysis, action) in enumerate(entries):
         db.execute(
-            "INSERT INTO reflections(period, body, created_at, updated_at) VALUES (?, ?, ?, ?)",
-            (period, body, stamp, stamp),
+            """INSERT INTO reflect_items
+            (month, title, probe, analysis, action, sort_order, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (month, title, probe, analysis, action, index, stamp, stamp),
         )
 
 
