@@ -276,7 +276,6 @@ function selectQuickRecord(dateValue) {
   const record = state.payload?.records.find((item) => item.study_date === dateValue);
   if (!record) return;
   state.selectedDate = dateValue;
-  $("#journalLink").href = `/journal?date=${dateValue}`;
   $("#quickDate").value = dateValue;
   const day = Number(dateValue.slice(-2));
   const isNew = record.scheme === "new";

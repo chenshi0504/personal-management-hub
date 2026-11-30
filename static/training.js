@@ -328,7 +328,6 @@ function renderDetail() {
 
   const day = state.days.get(state.selected);
   $("detailTitle").textContent = dateLabel(state.selected);
-  $("journalLink").href = `/journal?date=${state.selected}`;
 
   const badge = $("detailState");
   badge.textContent = stateText(day.state);
