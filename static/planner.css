@@ -893,33 +893,35 @@ html[data-theme="light"] .icon-btn.is-agent.is-on[data-agent="codex"] {
 
 /* 任务标题旁的执行者小标 */
 .task-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.task-title-row .task-title { flex: 0 1 auto; }
+.task-title-row .task-title { flex: 0 1 auto; width: auto; min-width: 0; }
 .task-agent {
   flex: none;
-  height: 17px;
-  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
   border: 1px dashed var(--mx-border);
   border-radius: 5px;
   color: var(--mx-text-4);
   background: transparent;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: .3px;
-  line-height: 15px;
+  line-height: 1;
 }
+.task-agent svg { width: 14px; height: 14px; display: block; }
 .task-agent:hover { color: var(--mx-text-2); border-color: var(--mx-text-3); }
 .task-agent.is-on[data-agent="codex"] {
-  border: 1px solid rgba(139, 92, 246, .55);
-  color: #d3c4ff;
-  background: rgba(139, 92, 246, .2);
+  border: 1px solid rgba(139, 92, 246, .45);
+  color: #e6ddff;
+  background: rgba(139, 92, 246, .16);
 }
 .task-agent.is-on[data-agent="workbuddy"] {
-  border: 1px solid #f2c744;
-  color: #1c1508;
-  background: #f2c744;
+  border: 1px solid transparent;
+  background: transparent;
 }
 html[data-theme="light"] .task-agent.is-on[data-agent="codex"] {
-  color: #5b3bbd;
-  background: #ede7ff;
-  border-color: #c9b8ff;
+  color: #2f1c6b;
+  background: #efeaff;
+  border-color: #cebfff;
 }
