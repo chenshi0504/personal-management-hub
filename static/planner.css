@@ -910,6 +910,7 @@ html[data-theme="light"] .icon-btn.is-agent.is-on[data-agent="codex"] {
   line-height: 1;
 }
 .task-agent svg { width: 14px; height: 14px; display: block; }
+.task-agent img { width: 17px; height: 17px; display: block; border-radius: 4px; }
 .task-agent:hover { color: var(--mx-text-2); border-color: var(--mx-text-3); }
 .task-agent.is-on[data-agent="codex"] {
   border: 1px solid rgba(139, 92, 246, .45);
@@ -917,7 +918,9 @@ html[data-theme="light"] .icon-btn.is-agent.is-on[data-agent="codex"] {
   background: rgba(139, 92, 246, .16);
 }
 .task-agent.is-on[data-agent="workbuddy"] {
-  border: 1px solid transparent;
+  width: 18px;
+  height: 18px;
+  border: 0;
   background: transparent;
 }
 html[data-theme="light"] .task-agent.is-on[data-agent="codex"] {
