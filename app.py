@@ -1655,6 +1655,9 @@ def api_schedule_week():
     counts = {item["id"]: 0 for item in SCHEDULE_CATEGORIES}
     for item in items:
         counts[item["category"]] = counts.get(item["category"], 0) + 1
+    # 日程的日界线是次日 01:00：00:00–00:59 仍归前一天
+    clock = datetime.now()
+    logical_today = (clock - timedelta(hours=1)).date() if clock.hour < 1 else clock.date()
     days = []
     for offset in range(7):
         day = start + timedelta(days=offset)
@@ -1663,12 +1666,12 @@ def api_schedule_week():
             "weekday": f"周{WEEKDAY_CN[day.weekday()]}",
             "day": day.day,
             "month": day.month,
-            "today": day == date.today(),
+            "today": day == logical_today,
         })
     return jsonify({
         "week_start": start.isoformat(),
         "current_week_start": current.isoformat(),
-        "today": date.today().isoformat(),
+        "today": logical_today.isoformat(),
         "now": datetime.now().strftime("%H:%M"),
         "categories": SCHEDULE_CATEGORIES,
         "days": days,
