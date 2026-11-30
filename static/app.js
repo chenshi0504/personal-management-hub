@@ -643,7 +643,7 @@ function renderAverageLine(scaleMax, average, activeDays) {
   line.hidden = false;
   line.classList.toggle("near-top", ratio > .84);
   rule.style.bottom = `${ratio * 100}%`;
-  label.textContent = `当月日均 ${formatHours(average)}h`;
+  label.textContent = `工作日日均 ${formatHours(average)}h`;
   if (ratio > .84) {
     label.style.bottom = "auto";
     label.style.top = `calc(${(1 - ratio) * 100}% + 5px)`;
@@ -773,13 +773,13 @@ function renderStackChart(payload) {
   // 刻度固定 0–12h；绘图区上方预留 2h 余量，让 12h 以上的柱体越过 12 线
   const scaleMax = 14;
   const ticks = [12, 9, 6, 3, 0];
-  const average = Number(payload.totals.average || 0);
+  const average = Number(payload.totals.work_average || 0);
   const hasLegacy = payload.records.some((record) => record.scheme === "legacy");
   const hasNew = payload.records.some((record) => record.scheme === "new");
   $("#legendLegacy").hidden = !hasLegacy;
   $("#legendNew").hidden = !hasNew;
   $("#monthPicker").value = payload.month;
-  $("#chartRange").textContent = `${payload.year}.${String(payload.month_number).padStart(2, "0")} · ${payload.records.length} 天${average > 0 ? ` · 当月日均 ${formatHours(average)}h` : ""}`;
+  $("#chartRange").textContent = `${payload.year}.${String(payload.month_number).padStart(2, "0")} · ${payload.records.length} 天${average > 0 ? ` · 工作日日均 ${formatHours(average)}h` : ""}`;
   $("#stackChart").style.setProperty("--days", payload.records.length);
   $("#chartXAxis").style.setProperty("--days", payload.records.length);
   $("#chartYAxis").innerHTML = ticks.map((value) => `<span class="${value === 0 ? "zero" : ""}" style="bottom:${value / scaleMax * 100}%">${value}</span>`).join("");

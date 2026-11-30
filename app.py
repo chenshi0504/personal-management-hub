@@ -607,7 +607,26 @@ def month_payload(month_value):
     totals["total"] = round(totals["study_total"] + totals["sport"], 2)
     active = [item for item in records if item["total"] > 0]
     totals["active_days"] = len(active)
+    # 日均分两种：average 是全月口径，work_average 只算工作日（周一到周五，且不是休息日/调整日）
     totals["average"] = round(totals["total"] / len(active), 2) if active else 0
+    special = {
+        row["day"]
+        for row in db.execute(
+            "SELECT day FROM special_days WHERE day LIKE ?", (month_value + "-%",)
+        ).fetchall()
+    }
+    workdays = []
+    for item in records:
+        try:
+            weekday = date.fromisoformat(item["study_date"]).weekday()
+        except ValueError:
+            continue
+        if weekday < 5 and item["study_date"] not in special:
+            workdays.append(item)
+    work_total = round(sum(item["total"] for item in workdays), 2)
+    totals["work_days"] = len(workdays)
+    totals["work_total"] = work_total
+    totals["work_average"] = round(work_total / len(workdays), 2) if workdays else 0
     totals["max_day"] = max((item["total"] for item in records), default=0)
     month_note = db.execute("SELECT note FROM month_notes WHERE month=?", (month_value,)).fetchone()
     return {
