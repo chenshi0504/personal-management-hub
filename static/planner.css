@@ -864,3 +864,62 @@ html[data-theme="light"] .task.is-active {
   filter: drop-shadow(0 0 5px rgba(242, 199, 68, .65));
 }
 .task-list.is-pinned-list { padding-top: 2px; }
+
+/* 正在做的任务：执行者小标 */
+.icon-btn.is-agent {
+  width: 24px;
+  padding: 0;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .2px;
+  color: var(--mx-text-4);
+}
+.icon-btn.is-agent:hover { color: var(--mx-text-2); }
+.icon-btn.is-agent.is-on[data-agent="codex"] {
+  color: #d3c4ff;
+  border-color: rgba(139, 92, 246, .45);
+  background: rgba(139, 92, 246, .18);
+}
+.icon-btn.is-agent.is-on[data-agent="workbuddy"] {
+  color: #1c1508;
+  border-color: #f2c744;
+  background: #f2c744;
+}
+html[data-theme="light"] .icon-btn.is-agent.is-on[data-agent="codex"] {
+  color: #5b3bbd;
+  background: #ede7ff;
+  border-color: #c9b8ff;
+}
+
+/* 任务标题旁的执行者小标 */
+.task-title-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.task-title-row .task-title { flex: 0 1 auto; }
+.task-agent {
+  flex: none;
+  height: 17px;
+  padding: 0 5px;
+  border: 1px dashed var(--mx-border);
+  border-radius: 5px;
+  color: var(--mx-text-4);
+  background: transparent;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .3px;
+  line-height: 15px;
+}
+.task-agent:hover { color: var(--mx-text-2); border-color: var(--mx-text-3); }
+.task-agent.is-on[data-agent="codex"] {
+  border: 1px solid rgba(139, 92, 246, .55);
+  color: #d3c4ff;
+  background: rgba(139, 92, 246, .2);
+}
+.task-agent.is-on[data-agent="workbuddy"] {
+  border: 1px solid #f2c744;
+  color: #1c1508;
+  background: #f2c744;
+}
+html[data-theme="light"] .task-agent.is-on[data-agent="codex"] {
+  color: #5b3bbd;
+  background: #ede7ff;
+  border-color: #c9b8ff;
+}

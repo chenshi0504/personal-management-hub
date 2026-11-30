@@ -346,13 +346,33 @@ function taskRow(project, task) {
   });
 
   const main = node("div", "task-main");
+  const titleRow = node("div", "task-title-row");
   const title = node("button", "task-title", task.title);
   title.type = "button";
   title.addEventListener("click", () => {
     if (state.batch) toggleSelect(task.id);
     else openTask(project, task);
   });
-  main.append(title);
+  titleRow.append(title);
+  // 点亮的任务才挂执行者小标：空 → Codex → WorkBuddy → 空
+  if (task.active) {
+    const executor = task.executor || "";
+    const agent = node("button", "task-agent" + (executor ? " is-on" : ""));
+    agent.type = "button";
+    agent.dataset.agent = executor || "none";
+    agent.textContent = executor === "codex" ? "CX" : executor === "workbuddy" ? "WB" : "＋";
+    agent.title = executor === "codex" ? "Codex 正在做（点击切换）"
+      : executor === "workbuddy" ? "WorkBuddy 正在做（点击切换）"
+        : "标一下是谁在做";
+    agent.setAttribute("aria-label", agent.title);
+    agent.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const next = executor === "" ? "codex" : executor === "codex" ? "workbuddy" : "";
+      patchTask(task.id, { executor: next });
+    });
+    titleRow.append(agent);
+  }
+  main.append(titleRow);
   const dueLine = node("span", "task-due");
   if (task.repeat_label) {
     const repeat = node("span", "task-repeat");

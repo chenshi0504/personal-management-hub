@@ -222,6 +222,9 @@ def init_db():
     if "active" not in task_columns:
         # 点亮灯泡 = 正在做；项目收起时这类任务仍然露出来
         db.execute("ALTER TABLE plan_tasks ADD COLUMN active INTEGER NOT NULL DEFAULT 0")
+    if "executor" not in task_columns:
+        # 正在做的任务可以标一下是谁在跑：codex / workbuddy / 空
+        db.execute("ALTER TABLE plan_tasks ADD COLUMN executor TEXT NOT NULL DEFAULT ''")
     if "archived" not in task_columns:
         # 备忘录的独立任务勾完自动归档，进回收站可恢复
         db.execute("ALTER TABLE plan_tasks ADD COLUMN archived INTEGER NOT NULL DEFAULT 0")
@@ -1896,6 +1899,7 @@ def plan_task_payload(row, items=None):
         "repeat_label": WEEKDAY_NAMES[repeat] if 0 <= repeat <= 6 else "",
         "created_at": row["created_at"],
         "active": bool(row["active"]) if "active" in row.keys() else False,
+        "executor": (row["executor"] if "executor" in row.keys() else "") or "",
         "archived": bool(row["archived"]) if "archived" in row.keys() else False,
         "archived_at": (row["archived_at"] if "archived_at" in row.keys() else "") or "",
         "items": items,
@@ -2240,6 +2244,11 @@ def api_plan_task_update(task_id):
             fields["archived_at"] = (
                 datetime.now().isoformat(timespec="seconds") if done_value else ""
             )
+    if "executor" in body:
+        executor = str(body.get("executor") or "").strip().lower()
+        if executor not in ("", "codex", "workbuddy"):
+            return jsonify({"error": "执行者只能是 codex 或 workbuddy"}), 400
+        fields["executor"] = executor
     if "active" in body:
         active_value = 1 if body.get("active") else 0
         if active_value:
