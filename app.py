@@ -624,7 +624,8 @@ def month_payload(month_value):
             weekday = date.fromisoformat(item["study_date"]).weekday()
         except ValueError:
             continue
-        if weekday < 5 and item["study_date"] not in special:
+        # 分母只算「有记录的工作日」，没记录的工作日不拉低平均值
+        if weekday < 5 and item["study_date"] not in special and item["total"] > 0:
             workdays.append(item)
     work_total = round(sum(item["total"] for item in workdays), 2)
     totals["work_days"] = len(workdays)
