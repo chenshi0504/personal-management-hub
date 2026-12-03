@@ -294,23 +294,11 @@ def init_db():
             updated_at TEXT NOT NULL
         )"""
     )
-    if not db.execute("SELECT COUNT(*) FROM schedule_template_items").fetchone()[0]:
-        stamp = datetime.now().isoformat(timespec="seconds")
-        for index, (start_time, end_time, title, category) in enumerate(
-            [("09:00", "11:30", "深度工作", "research"),
-             ("11:30", "12:00", "处理邮件与消息", "admin"),
-             ("12:00", "13:00", "午餐与散步", "other"),
-             ("14:00", "16:00", "项目推进", "dev"),
-             ("16:30", "17:00", "运动", "sport"),
-             ("19:30", "21:00", "阅读与记录", "other"),
-             ("22:30", "23:00", "复盘与整理", "admin")]
-        ):
-            db.execute(
-                """INSERT INTO schedule_template_items
-                (start_time, end_time, title, category, sort_order, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                (start_time, end_time, title, category, index, stamp, stamp),
-            )
+    # 模板不预置内容，用户自己建；早期灌过默认七条的，一次性清掉
+    legacy = {"深度工作", "处理邮件与消息", "午餐与散步", "项目推进", "运动", "阅读与记录", "复盘与整理"}
+    rows = db.execute("SELECT title FROM schedule_template_items").fetchall()
+    if rows and {row["title"] for row in rows} <= legacy:
+        db.execute("DELETE FROM schedule_template_items")
     db.execute(
         """CREATE TABLE IF NOT EXISTS special_days (
             day TEXT PRIMARY KEY,

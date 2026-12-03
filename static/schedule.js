@@ -665,15 +665,6 @@ setInterval(() => {
 }, 5 * 60 * 1000);
 
 /* ---------- 左栏「一天的模板」 ---------- */
-const TEMPLATE_DAY = [
-  ["09:00", "11:30", "深度工作", "research"],
-  ["11:30", "12:00", "处理邮件与消息", "admin"],
-  ["12:00", "13:00", "午餐与散步", "other"],
-  ["14:00", "16:00", "项目推进", "dev"],
-  ["16:30", "17:00", "运动", "sport"],
-  ["19:30", "21:00", "阅读与记录", "other"],
-  ["22:30", "23:00", "复盘与整理", "admin"],
-];
 
 function renderTemplate() {
   const strip = $("tplStrip");
@@ -683,17 +674,32 @@ function renderTemplate() {
   strip.replaceChildren();
   const items = state.data?.template || [];
   if (!items.length) {
-    strip.append(node("p", "tpl-empty", "模板是空的，点下面加一条"));
+    strip.append(node("p", "tpl-empty", "还没有模板，点「＋ 添加一条」自己建"));
     return;
   }
   for (const item of items) {
-    const row = node("button", "tpl-row");
-    row.type = "button";
+    const row = node("div", "tpl-row");
     row.style.setProperty("--tpl-color", colors[item.category] || "#8fd694");
     row.append(node("i", "tpl-bar"));
     row.append(node("span", "tpl-time", `${item.start}–${item.end}`));
     row.append(node("span", "tpl-name", item.title));
-    row.title = "点击修改这条模板";
+    const del = node("button", "tpl-del", "×");
+    del.type = "button";
+    del.title = "删除这条模板";
+    del.setAttribute("aria-label", "删除这条模板");
+    del.addEventListener("click", async (event) => {
+      event.stopPropagation();
+      if (!window.confirm(`删除「${item.title}」？`)) return;
+      try {
+        await api(`/api/schedule/template/items/${item.id}`, { method: "DELETE" });
+        await load();
+        toast("已删除");
+      } catch (error) {
+        toast(`删除失败：${error.message}`);
+      }
+    });
+    row.append(del);
+    row.title = "点击修改，右侧 × 删除";
     row.addEventListener("click", () => openSheet(item, { template: true }));
     strip.append(row);
   }
