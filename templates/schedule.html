@@ -10,7 +10,7 @@
   <title>日程安排 · 个人管理</title>
   <link rel="stylesheet" href="/static/style.css?v=81">
   <link rel="stylesheet" href="/static/nav.css?v=6">
-  <link rel="stylesheet" href="/static/schedule.css?v=24">
+  <link rel="stylesheet" href="/static/schedule.css?v=25">
   <script defer src="/static/nav.js?v=10"></script>
   {% include "_theme.html" %}
 </head>
@@ -23,17 +23,17 @@
         <div><strong>日程安排</strong><small>WEEKLY PLANNER</small></div>
       </div>
 
+      <div class="side-label">任务类型</div>
+      <ul class="cat-list" id="catList"></ul>
+
+      <div class="side-stats" id="sideStats">—</div>
+
       <div class="side-template" id="sideTemplate">
         <div class="side-label">一天的模板</div>
         <div class="tpl-strip" id="tplStrip" aria-label="一天的模板"></div>
         <button class="tpl-apply" id="tplApply" type="button">套用到今天</button>
         <button class="tpl-add" id="tplAdd" type="button">＋ 添加一条</button>
       </div>
-
-      <div class="side-label">任务类型</div>
-      <ul class="cat-list" id="catList"></ul>
-
-      <div class="side-stats" id="sideStats">—</div>
 
     </aside>
 
