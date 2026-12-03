@@ -1640,6 +1640,48 @@ def parse_schedule_times(start_value, end_value, kind):
     return f"{start // 60:02d}:{start % 60:02d}", f"{end // 60:02d}:{end % 60:02d}"
 
 
+# 工作日的一天：给左栏「一天的模板」用，点击可整段套到某天
+SCHEDULE_TEMPLATE = [
+    ("09:00", "11:30", "深度工作", "research"),
+    ("11:30", "12:00", "处理邮件与消息", "admin"),
+    ("12:00", "13:00", "午餐与散步", "other"),
+    ("14:00", "16:00", "项目推进", "dev"),
+    ("16:30", "17:00", "运动", "sport"),
+    ("19:30", "21:00", "阅读与记录", "other"),
+    ("22:30", "23:00", "复盘与整理", "admin"),
+]
+
+
+@app.route("/api/schedule/template", methods=["POST"])
+def api_schedule_template():
+    body = request.get_json(silent=True) or {}
+    day = str(body.get("date") or "").strip()
+    try:
+        target = date.fromisoformat(day)
+    except ValueError:
+        return jsonify({"error": "日期格式应为 YYYY-MM-DD"}), 400
+    week_start = target - timedelta(days=target.weekday())
+    db = get_db()
+    existing = {
+        row["title"]
+        for row in db.execute("SELECT title FROM schedule_items WHERE item_date=?", (day,))
+    }
+    now = datetime.now().isoformat(timespec="seconds")
+    created = 0
+    for start_time, end_time, title, category in SCHEDULE_TEMPLATE:
+        if title in existing:
+            continue
+        db.execute(
+            """INSERT INTO schedule_items
+            (item_date, start_time, end_time, title, category, kind, done, week_start, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'block', 0, ?, ?, ?)""",
+            (day, start_time, end_time, title, category, week_start.isoformat(), now, now),
+        )
+        created += 1
+    db.commit()
+    return jsonify({"date": day, "created": created})
+
+
 @app.route("/api/schedule/week")
 def api_schedule_week():
     raw = request.args.get("start") or date.today().isoformat()

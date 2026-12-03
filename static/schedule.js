@@ -161,6 +161,7 @@ async function loadWeek(start) {
 
 function renderAll() {
   renderSidebar();
+  renderTemplate();
   renderHead();
   renderGrid();
   renderNowLine();
@@ -618,3 +619,48 @@ setInterval(() => {
   }).format(new Date());
   if (state.data && current !== state.data.today) loadWeek(state.weekStart);
 }, 5 * 60 * 1000);
+
+/* ---------- 左栏「一天的模板」 ---------- */
+const TEMPLATE_DAY = [
+  ["09:00", "11:30", "深度工作", "research"],
+  ["11:30", "12:00", "处理邮件与消息", "admin"],
+  ["12:00", "13:00", "午餐与散步", "other"],
+  ["14:00", "16:00", "项目推进", "dev"],
+  ["16:30", "17:00", "运动", "sport"],
+  ["19:30", "21:00", "阅读与记录", "other"],
+  ["22:30", "23:00", "复盘与整理", "admin"],
+];
+
+function renderTemplate() {
+  const strip = $("tplStrip");
+  if (!strip) return;
+  const colors = {};
+  for (const category of state.data?.categories || []) colors[category.id] = category.color;
+  strip.replaceChildren();
+  for (const [from, to, title, category] of TEMPLATE_DAY) {
+    const row = node("div", "tpl-row");
+    row.style.setProperty("--tpl-color", colors[category] || "#8fd694");
+    row.append(node("i", "tpl-bar"));
+    row.append(node("span", "tpl-time", `${from}–${to}`));
+    row.append(node("span", "tpl-name", title));
+    strip.append(row);
+  }
+}
+
+async function applyTemplate() {
+  const day = state.data?.days?.find((item) => item.today)?.date || today;
+  if (!window.confirm(`把工作日模板套到 ${day}？已存在的同名事项会跳过。`)) return;
+  try {
+    const result = await api("/api/schedule/template", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date: day }),
+    });
+    await load();
+    toast(`已填入 ${result.created} 条`);
+  } catch (error) {
+    toast(`套用失败：${error.message}`);
+  }
+}
+
+$("tplApply")?.addEventListener("click", applyTemplate);
