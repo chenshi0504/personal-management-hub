@@ -550,7 +550,7 @@ async function saveItem() {
       if (editingId) await api(`/api/schedule/template/items/${editingId}`, { method: "PATCH", body: JSON.stringify(body) });
       else await api("/api/schedule/template/items", { method: "POST", body: JSON.stringify(body) });
       closeSheet();
-      await load();
+      await loadWeek(null);
       toast(editingId ? "模板已更新" : "模板已添加");
     } catch (error) {
       toast(`保存失败：${error.message}`);
@@ -609,7 +609,7 @@ $("sheetDelete").addEventListener("click", async () => {
     try {
       await api(`/api/schedule/template/items/${editingId}`, { method: "DELETE" });
       closeSheet();
-      await load();
+      await loadWeek(null);
       toast("已删除");
     } catch (error) {
       toast(`删除失败：${error.message}`);
@@ -692,7 +692,7 @@ function renderTemplate() {
       if (!window.confirm(`删除「${item.title}」？`)) return;
       try {
         await api(`/api/schedule/template/items/${item.id}`, { method: "DELETE" });
-        await load();
+        await loadWeek(null);
         toast("已删除");
       } catch (error) {
         toast(`删除失败：${error.message}`);
@@ -714,7 +714,7 @@ async function applyTemplate() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ date: day }),
     });
-    await load();
+    await loadWeek(null);
     toast(`已填入 ${result.created} 条`);
   } catch (error) {
     toast(`套用失败：${error.message}`);
