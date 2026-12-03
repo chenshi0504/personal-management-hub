@@ -283,6 +283,35 @@ def init_db():
                 (month, row["period"][:60], row["body"], index, row["created_at"], row["updated_at"]),
             )
     db.execute(
+        """CREATE TABLE IF NOT EXISTS schedule_template_items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            start_time TEXT NOT NULL,
+            end_time TEXT NOT NULL,
+            title TEXT NOT NULL,
+            category TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    if not db.execute("SELECT COUNT(*) FROM schedule_template_items").fetchone()[0]:
+        stamp = datetime.now().isoformat(timespec="seconds")
+        for index, (start_time, end_time, title, category) in enumerate(
+            [("09:00", "11:30", "深度工作", "research"),
+             ("11:30", "12:00", "处理邮件与消息", "admin"),
+             ("12:00", "13:00", "午餐与散步", "other"),
+             ("14:00", "16:00", "项目推进", "dev"),
+             ("16:30", "17:00", "运动", "sport"),
+             ("19:30", "21:00", "阅读与记录", "other"),
+             ("22:30", "23:00", "复盘与整理", "admin")]
+        ):
+            db.execute(
+                """INSERT INTO schedule_template_items
+                (start_time, end_time, title, category, sort_order, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                (start_time, end_time, title, category, index, stamp, stamp),
+            )
+    db.execute(
         """CREATE TABLE IF NOT EXISTS special_days (
             day TEXT PRIMARY KEY,
             kind TEXT NOT NULL,
@@ -1640,8 +1669,8 @@ def parse_schedule_times(start_value, end_value, kind):
     return f"{start // 60:02d}:{start % 60:02d}", f"{end // 60:02d}:{end % 60:02d}"
 
 
-# 工作日的一天：给左栏「一天的模板」用，点击可整段套到某天
-SCHEDULE_TEMPLATE = [
+# 工作日的一天：模板内容存在 schedule_template_items 里，用户可自己改
+SCHEDULE_TEMPLATE_DEFAULT = [
     ("09:00", "11:30", "深度工作", "research"),
     ("11:30", "12:00", "处理邮件与消息", "admin"),
     ("12:00", "13:00", "午餐与散步", "other"),
@@ -1650,6 +1679,93 @@ SCHEDULE_TEMPLATE = [
     ("19:30", "21:00", "阅读与记录", "other"),
     ("22:30", "23:00", "复盘与整理", "admin"),
 ]
+
+
+def template_item_payload(row):
+    return {
+        "id": row["id"],
+        "start": row["start_time"],
+        "end": row["end_time"],
+        "title": row["title"],
+        "category": row["category"],
+        "sort_order": row["sort_order"],
+    }
+
+
+@app.route("/api/schedule/template", methods=["GET"])
+def api_schedule_template_list():
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM schedule_template_items ORDER BY sort_order, id"
+    ).fetchall()
+    return jsonify({"items": [template_item_payload(row) for row in rows]})
+
+
+@app.route("/api/schedule/template/items", methods=["POST"])
+def api_schedule_template_item_create():
+    body = request.get_json(silent=True) or {}
+    title = str(body.get("title") or "").strip()[:40]
+    if not title:
+        return jsonify({"error": "事项名不能为空"}), 400
+    category = str(body.get("category") or "").strip()
+    if category not in SCHEDULE_CATEGORY_MAP:
+        return jsonify({"error": "任务类型无效"}), 400
+    start = str(body.get("start") or "09:00")[:5]
+    end = str(body.get("end") or "10:00")[:5]
+    now = datetime.now().isoformat(timespec="seconds")
+    db = get_db()
+    order = db.execute(
+        "SELECT COALESCE(MAX(sort_order), -1) + 1 FROM schedule_template_items"
+    ).fetchone()[0]
+    cursor = db.execute(
+        """INSERT INTO schedule_template_items
+        (start_time, end_time, title, category, sort_order, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (start, end, title, category, order, now, now),
+    )
+    db.commit()
+    row = db.execute("SELECT * FROM schedule_template_items WHERE id=?", (cursor.lastrowid,)).fetchone()
+    return jsonify(template_item_payload(row)), 201
+
+
+@app.route("/api/schedule/template/items/<int:rid>", methods=["PATCH"])
+def api_schedule_template_item_update(rid):
+    body = request.get_json(silent=True) or {}
+    db = get_db()
+    row = db.execute("SELECT * FROM schedule_template_items WHERE id=?", (rid,)).fetchone()
+    if not row:
+        return jsonify({"error": "模板条目不存在"}), 404
+    fields = {}
+    if "title" in body:
+        title = str(body.get("title") or "").strip()[:40]
+        if not title:
+            return jsonify({"error": "事项名不能为空"}), 400
+        fields["title"] = title
+    if "category" in body:
+        category = str(body.get("category") or "").strip()
+        if category not in SCHEDULE_CATEGORY_MAP:
+            return jsonify({"error": "任务类型无效"}), 400
+        fields["category"] = category
+    if "start" in body:
+        fields["start_time"] = str(body.get("start") or row["start_time"])[:5]
+    if "end" in body:
+        fields["end_time"] = str(body.get("end") or row["end_time"])[:5]
+    if not fields:
+        return jsonify({"error": "没有可修改的字段"}), 400
+    fields["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    assignments = ", ".join(f"{key}=?" for key in fields)
+    db.execute(f"UPDATE schedule_template_items SET {assignments} WHERE id=?", tuple(fields.values()) + (rid,))
+    db.commit()
+    row = db.execute("SELECT * FROM schedule_template_items WHERE id=?", (rid,)).fetchone()
+    return jsonify(template_item_payload(row))
+
+
+@app.route("/api/schedule/template/items/<int:rid>", methods=["DELETE"])
+def api_schedule_template_item_delete(rid):
+    db = get_db()
+    db.execute("DELETE FROM schedule_template_items WHERE id=?", (rid,))
+    db.commit()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/schedule/template", methods=["POST"])
@@ -1666,16 +1782,22 @@ def api_schedule_template():
         row["title"]
         for row in db.execute("SELECT title FROM schedule_items WHERE item_date=?", (day,))
     }
+    rows = db.execute(
+        "SELECT * FROM schedule_template_items ORDER BY sort_order, id"
+    ).fetchall()
+    if not rows:
+        return jsonify({"error": "模板是空的"}), 400
     now = datetime.now().isoformat(timespec="seconds")
     created = 0
-    for start_time, end_time, title, category in SCHEDULE_TEMPLATE:
-        if title in existing:
+    for row in rows:
+        if row["title"] in existing:
             continue
         db.execute(
             """INSERT INTO schedule_items
             (item_date, start_time, end_time, title, category, kind, done, week_start, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, 'block', 0, ?, ?, ?)""",
-            (day, start_time, end_time, title, category, week_start.isoformat(), now, now),
+            (day, row["start_time"], row["end_time"], row["title"], row["category"],
+             week_start.isoformat(), now, now),
         )
         created += 1
     db.commit()
@@ -1719,6 +1841,12 @@ def api_schedule_week():
         "current_week_start": current.isoformat(),
         "today": logical_today.isoformat(),
         "now": datetime.now().strftime("%H:%M"),
+        "template": [
+            template_item_payload(row)
+            for row in db.execute(
+                "SELECT * FROM schedule_template_items ORDER BY sort_order, id"
+            ).fetchall()
+        ],
         "categories": SCHEDULE_CATEGORIES,
         "days": days,
         "items": items,

@@ -481,6 +481,10 @@ body.schedule-page {
 }
 .tpl-row {
   display: grid;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
   grid-template-columns: 3px 58px 1fr;
   align-items: center;
   gap: 7px;
@@ -517,3 +521,16 @@ body.schedule-page {
 }
 .tpl-apply:hover { background: color-mix(in srgb, #1f7a46 24%, transparent); }
 html[data-theme="light"] .tpl-apply { color: #1a6b39; background: #eff9f1; border-color: #cbe5d2; }
+
+.tpl-add {
+  width: 100%;
+  height: 26px;
+  margin-top: 6px;
+  border: 1px dashed var(--mx-border);
+  border-radius: 8px;
+  color: var(--mx-text-3);
+  background: transparent;
+  font-size: 10.5px;
+}
+.tpl-add:hover { color: var(--mx-text-2); border-color: var(--mx-text-3); }
+.tpl-empty { margin: 6px 0; color: var(--mx-text-4); font-size: 10.5px; }

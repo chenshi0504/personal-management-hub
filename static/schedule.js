@@ -450,7 +450,12 @@ function defaultStart(date) {
 
 fillTimeOptions();
 
-function openSheet(item, options) {
+function openSheet(item, options = {}) {
+  const templateMode = Boolean(options.template);
+  state.templateMode = templateMode;
+  $("kindSeg").closest(".sheet-field").hidden = templateMode;
+  $("doneField").hidden = templateMode;
+  $("dateField").hidden = templateMode;
   const editing = Boolean(item);
   const preset = options || {};
   if (!editing && state.data.week_start < state.data.current_week_start) {
@@ -461,21 +466,23 @@ function openSheet(item, options) {
   const start = snapClock(editing ? item.start : (preset.start || defaultStart(date)));
   state.editingId = editing ? item.id : null;
 
-  $("sheetTitle").textContent = editing ? "修改事项" : "新建事项";
+  $("sheetTitle").textContent = templateMode
+    ? (editing ? "修改模板条目" : "新建模板条目")
+    : (editing ? "修改事项" : "新建事项");
   $("sheetSave").textContent = editing ? "保存修改" : "保存";
   $("sheetDelete").hidden = !editing;
-  $("sheetHint").textContent = editing
-    ? "改完点保存；标题、日期、时间、类型都能改。"
-    : "默认持续 1 小时；可安排 07:00 到次日 01:00。";
+  $("sheetHint").textContent = templateMode
+    ? "模板只记「时间 + 事项 + 类型」，套用时会写进当天。"
+    : (editing ? "改完点保存；标题、日期、时间、类型都能改。" : "默认持续 1 小时；可安排 07:00 到次日 01:00。");
 
   $("itemTitle").value = editing ? item.title : "";
   $("itemDate").value = date;
   $("itemDate").min = state.data.current_week_start;
   $("itemStart").value = start;
-  $("itemEnd").value = snapClock(editing && item.kind === "block" ? item.end : addClock(start, 60));
+  $("itemEnd").value = snapClock(editing && (item.end || item.kind === "block") ? item.end : addClock(start, 60));
   setKind(editing ? item.kind : "block");
   setCategory(editing ? item.category : state.category);
-  $("doneField").hidden = !editing;
+  $("doneField").hidden = !editing || templateMode;
   $("itemDone").checked = Boolean(editing && item.done);
   $("sheetBackdrop").hidden = false;
   $("sheet").hidden = false;
@@ -489,6 +496,7 @@ function openSheet(item, options) {
 
 function closeSheet() {
   state.editingId = null;
+  state.templateMode = false;
   $("sheetBackdrop").hidden = true;
   $("sheet").hidden = true;
 }
@@ -527,6 +535,28 @@ async function saveItem() {
   const title = $("itemTitle").value.trim();
   if (!title) {
     toast("先写事项名");
+    return;
+  }
+  if (state.templateMode) {
+    const body = {
+      title,
+      start: $("itemStart").value,
+      end: $("itemEnd").value,
+      category: state.category,
+    };
+    const editingId = state.editingId;
+    $("sheetSave").disabled = true;
+    try {
+      if (editingId) await api(`/api/schedule/template/items/${editingId}`, { method: "PATCH", body: JSON.stringify(body) });
+      else await api("/api/schedule/template/items", { method: "POST", body: JSON.stringify(body) });
+      closeSheet();
+      await load();
+      toast(editingId ? "模板已更新" : "模板已添加");
+    } catch (error) {
+      toast(`保存失败：${error.message}`);
+    } finally {
+      $("sheetSave").disabled = false;
+    }
     return;
   }
   const body = {
@@ -571,7 +601,21 @@ $("sheetClose").addEventListener("click", closeSheet);
 $("sheetCancel").addEventListener("click", closeSheet);
 $("sheetBackdrop").addEventListener("click", closeSheet);
 $("sheetSave").addEventListener("click", saveItem);
-$("sheetDelete").addEventListener("click", () => {
+$("sheetDelete").addEventListener("click", async () => {
+  if (state.templateMode) {
+    const editingId = state.editingId;
+    if (!editingId) return;
+    if (!window.confirm("删除这条模板？")) return;
+    try {
+      await api(`/api/schedule/template/items/${editingId}`, { method: "DELETE" });
+      closeSheet();
+      await load();
+      toast("已删除");
+    } catch (error) {
+      toast(`删除失败：${error.message}`);
+    }
+    return;
+  }
   const item = state.data.items.find((entry) => entry.id === state.editingId);
   if (!item) return;
   if (!window.confirm(`删除「${item.title}」？`)) return;
@@ -637,12 +681,20 @@ function renderTemplate() {
   const colors = {};
   for (const category of state.data?.categories || []) colors[category.id] = category.color;
   strip.replaceChildren();
-  for (const [from, to, title, category] of TEMPLATE_DAY) {
-    const row = node("div", "tpl-row");
-    row.style.setProperty("--tpl-color", colors[category] || "#8fd694");
+  const items = state.data?.template || [];
+  if (!items.length) {
+    strip.append(node("p", "tpl-empty", "模板是空的，点下面加一条"));
+    return;
+  }
+  for (const item of items) {
+    const row = node("button", "tpl-row");
+    row.type = "button";
+    row.style.setProperty("--tpl-color", colors[item.category] || "#8fd694");
     row.append(node("i", "tpl-bar"));
-    row.append(node("span", "tpl-time", `${from}–${to}`));
-    row.append(node("span", "tpl-name", title));
+    row.append(node("span", "tpl-time", `${item.start}–${item.end}`));
+    row.append(node("span", "tpl-name", item.title));
+    row.title = "点击修改这条模板";
+    row.addEventListener("click", () => openSheet(item, { template: true }));
     strip.append(row);
   }
 }
@@ -664,3 +716,4 @@ async function applyTemplate() {
 }
 
 $("tplApply")?.addEventListener("click", applyTemplate);
+$("tplAdd")?.addEventListener("click", () => openSheet(null, { template: true }));
