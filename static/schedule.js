@@ -705,21 +705,4 @@ function renderTemplate() {
   }
 }
 
-async function applyTemplate() {
-  const day = state.data?.days?.find((item) => item.today)?.date || today;
-  if (!window.confirm(`把工作日模板套到 ${day}？已存在的同名事项会跳过。`)) return;
-  try {
-    const result = await api("/api/schedule/template", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date: day }),
-    });
-    await loadWeek(null);
-    toast(`已填入 ${result.created} 条`);
-  } catch (error) {
-    toast(`套用失败：${error.message}`);
-  }
-}
-
-$("tplApply")?.addEventListener("click", applyTemplate);
 $("tplAdd")?.addEventListener("click", () => openSheet(null, { template: true }));

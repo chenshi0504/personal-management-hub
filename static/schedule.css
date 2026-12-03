@@ -533,17 +533,6 @@ body.schedule-page {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.tpl-apply {
-  width: 100%;
-  height: 30px;
-  border: 1px solid color-mix(in srgb, #8fd694 40%, transparent);
-  border-radius: 8px;
-  color: #b9e6c4;
-  background: color-mix(in srgb, #1f7a46 14%, transparent);
-  font-size: 11.5px;
-}
-.tpl-apply:hover { background: color-mix(in srgb, #1f7a46 24%, transparent); }
-html[data-theme="light"] .tpl-apply { color: #1a6b39; background: #eff9f1; border-color: #cbe5d2; }
 
 .tpl-add {
   width: 100%;
