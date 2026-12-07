@@ -897,7 +897,8 @@ function openTask(project, task) {
   state.task = task;
   state.taskProject = project;
   $("taskSheetTitle").textContent = task ? "编辑任务" : "新建任务";
-  $("taskName").value = task ? task.title : "";
+  // 新建时先给个默认名：输入法万一失灵，直接点保存也能建出来
+  $("taskName").value = task ? task.title : "新任务";
   $("taskDue").value = task ? (task.due_date || "") : "";
   // 每周重复只给备忘录里的独立任务
   const standalone = !project;
@@ -908,6 +909,8 @@ function openTask(project, task) {
     : "任务挂在项目下面；结束日期只影响这一条任务，留空就是没有期限。";
   showSheet("taskSheet");
   $("taskName").focus();
+  const nameLength = $("taskName").value.length;
+  $("taskName").setSelectionRange(nameLength, nameLength);
 }
 
 function setRepeat(day) {
