@@ -394,8 +394,8 @@ body.schedule-page {
 .reminder::before {
   content: "";
   position: absolute;
-  left: 2px;
-  right: 0;
+  left: 3px;
+  right: 26px;
   top: 0;
   border-top: 2px dashed var(--cat, #f2c744);
   opacity: .85;
@@ -403,7 +403,7 @@ body.schedule-page {
 .reminder.is-done::before { border-top-style: solid; opacity: .32; }
 .reminder-flag {
   position: absolute;
-  right: -9px;
+  right: 4px;
   top: -9px;
   display: grid;
   place-items: center;
@@ -420,8 +420,6 @@ body.schedule-page {
 .reminder-flag svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .reminder-flag:hover { transform: scale(1.12); }
 .reminder.is-done .reminder-flag { color: var(--mx-text-3); background: var(--mx-fill-strong); }
-/* 最后一列（周日）没有下一天可借位，留在列内 */
-.day-col:last-child .reminder-flag { right: 4px; }
 
 .reminder-tip {
   position: absolute;

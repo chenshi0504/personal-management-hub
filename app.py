@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from flask import Flask, jsonify, redirect, render_template, request, g, url_for
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 允许用 STUDY_DB 指到别的库：跑验证脚本时不会碰真实记录
 DB_PATH = os.environ.get("STUDY_DB") or os.path.join(BASE_DIR, "study-time.db")
 PORT = int(os.environ.get("PORT", "8012"))
 app = Flask(__name__)
@@ -16,10 +17,28 @@ app = Flask(__name__)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 
-# 统计口径切换日：此前按「早上 / 下午 / 晚上 + 运动」，此后按四类时长记录。
-# 这是作者自用的口径分界，换一个使用者时直接改这两个日期即可（字段名保持兼容）。
+SEED_RECORDS = [
+    ("2026-08-21", "周五", 2.6, 4.0, 4.0),
+    ("2026-08-22", "周六", 0.5, 4.75, 4.75),
+    ("2026-08-23", "周日", 0.0, 4.5, 5.8),
+    ("2026-08-24", "周一", 1.0, 5.0, 4.0),
+    ("2026-08-25", "周二", 0.0, 5.5, 5.0),
+    ("2026-08-26", "周三", 0.0, 4.0, 6.5),
+    ("2026-08-27", "周四", 0.5, 4.0, 3.5),
+    ("2026-08-28", "周五", 2.5, 2.5, 5.0),
+    ("2026-08-29", "周六", 2.0, 2.0, 6.5),
+    ("2026-08-30", "周日", 0.0, 4.0, 4.0),
+    ("2026-08-31", "周一", 1.5, 4.0, 5.0),
+    ("2026-09-01", "周二", 1.5, 3.5, 5.0),
+    ("2026-09-02", "周三", 0.0, 0.0, 0.0),
+    ("2026-09-03", "周四", 0.0, 0.0, 0.0),
+    ("2026-09-04", "周五", 0.0, 0.0, 0.0),
+]
+
+# 2026-10-24 及以前：早上 / 下午 / 晚上 + 运动（绿色 + 蓝色）
+# 2026-10-25 起：核心科研 / 项目开发 / 其它事务 + 体育兴趣（字段名仍是 llm_or / research_other / admin_work / sport）
 NEW_SCHEME_START = date(2026, 10, 25)
-# 同一天起睡眠改为 0–100 的评分，>90 视为达标
+# 2026-11-07 起睡眠改用 iWatch 睡眠评分，>90 为达标
 NEW_SLEEP_SCORE_START = date(2026, 11, 7)
 LEGACY_FIELDS = ("morning", "afternoon", "evening", "sport")
 NEW_FIELDS = ("llm_or", "research_other", "admin_work", "sport")
@@ -268,6 +287,7 @@ def init_db():
             updated_at TEXT NOT NULL
         )"""
     )
+    # 旧版「知行合一」是一条一段话，搬成新结构里的子命题（只搬一次）
     if not db.execute("SELECT COUNT(*) FROM reflect_items").fetchone()[0]:
         try:
             legacy = db.execute("SELECT * FROM reflections").fetchall()
@@ -491,6 +511,14 @@ def init_db():
     ):
         if column not in columns:
             db.execute(f"ALTER TABLE study_records ADD COLUMN {column} {definition}")
+    now = datetime.now().isoformat(timespec="seconds")
+    for study_date, weekday, morning, afternoon, evening in SEED_RECORDS:
+        db.execute(
+            """INSERT OR IGNORE INTO study_records
+            (study_date, weekday, morning, afternoon, evening, note, source, updated_at)
+            VALUES (?, ?, ?, ?, ?, '', '桌面表格导入', ?)""",
+            (study_date, weekday, morning, afternoon, evening, now),
+        )
     db.commit()
     db.close()
 
@@ -808,7 +836,7 @@ def api_parse_pdf():
                 break
             chunks.append(page.extract_text() or "")
         text = "\n".join(chunks).strip()
-    except Exception as error:
+    except Exception as error:  # 损坏的 PDF、加密、扫描件都可能抛
         return jsonify({"error": f"解析失败：{error}"}), 400
     if not text:
         return jsonify({"error": "这个 PDF 没有可提取的文字（可能是扫描件）"}), 400
@@ -1492,11 +1520,14 @@ def api_hobby_plan_create():
         plan_date = parse_hobby_date(body.get("date"), "日期")
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+    note = str(body.get("note") or "").strip()
+    if not note:
+        return jsonify({"error": "写上具体内容，例如电影名、曲目、书名"}), 400
     now = datetime.now().isoformat(timespec="seconds")
     db = get_db()
     cursor = db.execute(
         "INSERT INTO hobby_plans (plan_date, category, item, note, done, created_at) VALUES (?, ?, ?, ?, 0, ?)",
-        (plan_date, category, item, str(body.get("note") or "")[:200], now),
+        (plan_date, category, item, note[:200], now),
     )
     db.commit()
     row = db.execute("SELECT * FROM hobby_plans WHERE id=?", (cursor.lastrowid,)).fetchone()
@@ -1506,6 +1537,8 @@ def api_hobby_plan_create():
 @app.route("/api/hobby/plans/<int:plan_id>", methods=["PATCH"])
 def api_hobby_plan_update(plan_id):
     body = request.get_json(silent=True) or {}
+    if "note" in body and not str(body.get("note") or "").strip():
+        return jsonify({"error": "备注不能为空"}), 400
     db = get_db()
     row = db.execute("SELECT * FROM hobby_plans WHERE id=?", (plan_id,)).fetchone()
     if not row:
@@ -1555,12 +1588,15 @@ def api_hobby_record_create():
         minutes, counted = parse_hobby_minutes(body)
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
+    note = str(body.get("note") or "").strip()
+    if not note:
+        return jsonify({"error": "写上具体内容，例如电影名、曲目、书名"}), 400
     now = datetime.now().isoformat(timespec="seconds")
     db = get_db()
     cursor = db.execute(
         """INSERT INTO hobby_records (record_date, category, item, minutes, counted, note, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (record_date, category, item, minutes, counted, str(body.get("note") or "")[:200], now),
+        (record_date, category, item, minutes, counted, note[:200], now),
     )
     db.commit()
     row = db.execute("SELECT * FROM hobby_records WHERE id=?", (cursor.lastrowid,)).fetchone()
@@ -1570,6 +1606,8 @@ def api_hobby_record_create():
 @app.route("/api/hobby/records/<int:record_id>", methods=["PATCH"])
 def api_hobby_record_update(record_id):
     body = request.get_json(silent=True) or {}
+    if "note" in body and not str(body.get("note") or "").strip():
+        return jsonify({"error": "备注不能为空"}), 400
     db = get_db()
     row = db.execute("SELECT * FROM hobby_records WHERE id=?", (record_id,)).fetchone()
     if not row:
@@ -1653,7 +1691,7 @@ def parse_schedule_times(start_value, end_value, kind):
     if end_axis <= start_axis:
         raise ValueError("结束时间要晚于开始时间")
     if end_axis > 1500:
-        raise ValueError("最晚到次日 01:00")
+        raise ValueError("结束时间要晚于开始，且最晚到次日 01:00")
     return f"{start // 60:02d}:{start % 60:02d}", f"{end // 60:02d}:{end % 60:02d}"
 
 
@@ -1766,7 +1804,7 @@ def api_schedule_week():
     start = week_start_for(anchor)
     current = current_week_start()
     db = get_db()
-    # 不再自动清理历史周：日程只增不删，过去周保持只读
+    # 日程只增不删，历史周同样可以查看和调整
     rows = db.execute(
         "SELECT * FROM schedule_items WHERE week_start=? ORDER BY item_date, start_time, id",
         (start.isoformat(),),
@@ -1828,8 +1866,6 @@ def api_schedule_create():
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
     week_start = week_start_for(item_date)
-    if week_start < current_week_start():
-        return jsonify({"error": "过去周会自动清除，不能新建"}), 403
     now = datetime.now().isoformat(timespec="seconds")
     db = get_db()
     cursor = db.execute(
@@ -1887,8 +1923,6 @@ def api_schedule_update(item_id):
     except ValueError as error:
         return jsonify({"error": str(error)}), 400
     week_start = week_start_for(item_date)
-    if week_start < current_week_start():
-        return jsonify({"error": "过去周会自动清除，不能改到过去"}), 403
     done = 1 if body.get("done", row["done"]) else 0
     db.execute(
         """UPDATE schedule_items
@@ -1909,17 +1943,6 @@ def api_schedule_delete(item_id):
     db.execute("DELETE FROM schedule_items WHERE id=?", (item_id,))
     db.commit()
     return jsonify({"ok": True, "id": item_id})
-
-
-def plan_due_date(start_value, days):
-    """时限：从项目开始日期往后推天数，与截止日期不是同一个概念。"""
-    if not days or days <= 0:
-        return ""
-    try:
-        base = date.fromisoformat(str(start_value)[:10])
-    except (TypeError, ValueError):
-        return ""
-    return (base + timedelta(days=int(days))).isoformat()
 
 
 def parse_plan_date(value, label):
@@ -2576,7 +2599,7 @@ def api_plan_item_restore(item_id):
 
 @app.route("/api/health")
 def health():
-    return jsonify({"ok": True, "platform": "personal-management-hub"})
+    return jsonify({"ok": True, "platform": "工业工程学术与就业分析 · 学习时间记录"})
 
 
 init_db()

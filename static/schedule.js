@@ -147,12 +147,10 @@ async function loadWeek(start) {
     }
     renderAll();
     const isPast = data.week_start < data.current_week_start;
-    $("addBtn").disabled = isPast;
+    $("addBtn").disabled = false;
     const empty = $("schedEmpty");
-    empty.textContent = isPast
-      ? "过去周的任务已自动清除，不能再查看或新建。"
-      : "这一周还没有任务，点右上角「＋ 新建」。";
-    empty.hidden = data.items.length > 0 && !isPast;
+    empty.textContent = "这一周还没有任务，点右上角「＋ 新建」。";
+    empty.hidden = data.items.length > 0;
     if (data.pruned > 0) toast(`已自动清除上一周 ${data.pruned} 项任务`);
   } catch (error) {
     toast(`读取失败：${error.message}`);
@@ -458,10 +456,6 @@ function openSheet(item, options = {}) {
   $("dateField").hidden = templateMode;
   const editing = Boolean(item);
   const preset = options || {};
-  if (!editing && state.data.week_start < state.data.current_week_start) {
-    toast("过去周会自动清除，不能新建");
-    return;
-  }
   const date = editing ? item.date : (preset.date || state.selectedDate || today);
   const start = snapClock(editing ? item.start : (preset.start || defaultStart(date)));
   state.editingId = editing ? item.id : null;
@@ -477,7 +471,7 @@ function openSheet(item, options = {}) {
 
   $("itemTitle").value = editing ? item.title : "";
   $("itemDate").value = date;
-  $("itemDate").min = state.data.current_week_start;
+  $("itemDate").min = state.data.week_start;
   $("itemStart").value = start;
   $("itemEnd").value = snapClock(editing && (item.end || item.kind === "block") ? item.end : addClock(start, 60));
   setKind(editing ? item.kind : "block");
