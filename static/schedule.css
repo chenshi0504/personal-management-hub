@@ -544,3 +544,28 @@ body.schedule-page {
 }
 .tpl-add:hover { color: var(--mx-text-2); border-color: var(--mx-text-3); }
 .tpl-empty { margin: 6px 0; color: var(--mx-text-4); font-size: 10.5px; }
+
+.tpl-push { display: flex; gap: 6px; margin-bottom: 6px; }
+.tpl-push input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--mx-border);
+  border-radius: 7px;
+  color: var(--mx-text);
+  background: transparent;
+  font-size: 10.5px;
+}
+.tpl-push-btn {
+  flex: none;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid color-mix(in srgb, #8fd694 40%, transparent);
+  border-radius: 7px;
+  color: #b9e6c4;
+  background: color-mix(in srgb, #1f7a46 16%, transparent);
+  font-size: 10.5px;
+}
+.tpl-push-btn:hover { background: color-mix(in srgb, #1f7a46 28%, transparent); }
+html[data-theme="light"] .tpl-push-btn { color: #1a6b39; background: #eff9f1; border-color: #cbe5d2; }

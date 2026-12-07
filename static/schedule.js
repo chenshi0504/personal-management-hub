@@ -700,3 +700,29 @@ function renderTemplate() {
 }
 
 $("tplAdd")?.addEventListener("click", () => openSheet(null, { template: true }));
+
+/* ---------- 把模板推到某一天（默认明天） ---------- */
+function tomorrowValue() {
+  const date = new Date();
+  date.setDate(date.getDate() + 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+async function pushTemplate() {
+  const date = $("tplDate")?.value || tomorrowValue();
+  if (!window.confirm(`把模板推到 ${date}？已存在同名事项会跳过。`)) return;
+  try {
+    const result = await api("/api/schedule/template/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date }),
+    });
+    await loadWeek(null);
+    toast(`已填入 ${result.created} 条到 ${result.date.slice(5)}`);
+  } catch (error) {
+    toast(`推送失败：${error.message}`);
+  }
+}
+
+if ($("tplDate")) $("tplDate").value = tomorrowValue();
+$("tplPush")?.addEventListener("click", pushTemplate);

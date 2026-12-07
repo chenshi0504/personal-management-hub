@@ -10,7 +10,7 @@
   <title>日程安排 · 个人管理</title>
   <link rel="stylesheet" href="/static/style.css?v=81">
   <link rel="stylesheet" href="/static/nav.css?v=6">
-  <link rel="stylesheet" href="/static/schedule.css?v=27">
+  <link rel="stylesheet" href="/static/schedule.css?v=28">
   <script defer src="/static/nav.js?v=10"></script>
   {% include "_theme.html" %}
 </head>
@@ -31,6 +31,10 @@
       <div class="side-template" id="sideTemplate">
         <div class="side-label">一天的模板</div>
         <div class="tpl-strip" id="tplStrip" aria-label="一天的模板"></div>
+        <div class="tpl-push">
+          <input type="date" id="tplDate" aria-label="推到哪一天">
+          <button class="tpl-push-btn" id="tplPush" type="button">推到这天</button>
+        </div>
         <button class="tpl-add" id="tplAdd" type="button">＋ 添加一条</button>
       </div>
 
@@ -124,6 +128,6 @@
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#32d74b" opacity=".16"/><path d="M6 10.2l2.6 2.6L14 7.2" fill="none" stroke="#32d74b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span></span>
   </div>
-  <script src="/static/schedule.js?v=19"></script>
+  <script src="/static/schedule.js?v=20"></script>
 </body>
 </html>

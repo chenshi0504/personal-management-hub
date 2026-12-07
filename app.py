@@ -1722,7 +1722,7 @@ def template_item_payload(row):
 def api_schedule_template_list():
     db = get_db()
     rows = db.execute(
-        "SELECT * FROM schedule_template_items ORDER BY sort_order, id"
+        "SELECT * FROM schedule_template_items ORDER BY start_time, id"
     ).fetchall()
     return jsonify({"items": [template_item_payload(row) for row in rows]})
 
@@ -1794,6 +1794,43 @@ def api_schedule_template_item_delete(rid):
     return jsonify({"ok": True})
 
 
+@app.route("/api/schedule/template/apply", methods=["POST"])
+def api_schedule_template_apply():
+    body = request.get_json(silent=True) or {}
+    day = str(body.get("date") or "").strip()
+    try:
+        target = date.fromisoformat(day)
+    except ValueError:
+        target = date.today() + timedelta(days=1)
+        day = target.isoformat()
+    week_start = target - timedelta(days=target.weekday())
+    db = get_db()
+    rows = db.execute(
+        "SELECT * FROM schedule_template_items ORDER BY start_time, id"
+    ).fetchall()
+    if not rows:
+        return jsonify({"error": "模板是空的，先加一条"}), 400
+    existing = {
+        row["title"]
+        for row in db.execute("SELECT title FROM schedule_items WHERE item_date=?", (day,))
+    }
+    now = datetime.now().isoformat(timespec="seconds")
+    created = 0
+    for row in rows:
+        if row["title"] in existing:
+            continue
+        db.execute(
+            """INSERT INTO schedule_items
+            (item_date, start_time, end_time, title, category, kind, done, week_start, created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'block', 0, ?, ?, ?)""",
+            (day, row["start_time"], row["end_time"], row["title"], row["category"],
+             week_start.isoformat(), now, now),
+        )
+        created += 1
+    db.commit()
+    return jsonify({"date": day, "created": created})
+
+
 @app.route("/api/schedule/week")
 def api_schedule_week():
     raw = request.args.get("start") or date.today().isoformat()
@@ -1834,7 +1871,7 @@ def api_schedule_week():
         "template": [
             template_item_payload(row)
             for row in db.execute(
-                "SELECT * FROM schedule_template_items ORDER BY sort_order, id"
+                "SELECT * FROM schedule_template_items ORDER BY start_time, id"
             ).fetchall()
         ],
         "categories": SCHEDULE_CATEGORIES,
