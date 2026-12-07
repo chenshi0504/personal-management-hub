@@ -265,17 +265,18 @@ function projectCard(project, category) {
   const list = node("div", "task-list");
   // 收起时只留点着灯泡的任务，这些不允许被收起来
   const visibleTasks = open ? project.tasks : project.tasks.filter((task) => task.active);
-  list.hidden = !visibleTasks.length;
-  if (!open && visibleTasks.length) list.classList.add("is-pinned-list");
-  if (visibleTasks.length) {
-    if (open && !project.tasks.length) list.append(node("p", "task-empty", "还没有任务"));
+  // 注意：展开时就算一条任务都没有，也要露出「＋ 添加任务」，否则空项目根本加不进东西
+  list.hidden = !open && !visibleTasks.length;
+  if (open) {
+    if (!project.tasks.length) list.append(node("p", "task-empty", "还没有任务"));
+    for (const task of project.tasks) list.append(taskRow(project, task));
+    const addTask = node("button", "task-add", "＋ 添加任务");
+    addTask.type = "button";
+    addTask.addEventListener("click", () => openTask(project, null));
+    list.append(addTask);
+  } else if (visibleTasks.length) {
+    list.classList.add("is-pinned-list");
     for (const task of visibleTasks) list.append(taskRow(project, task));
-    if (open) {
-      const addTask = node("button", "task-add", "＋ 添加任务");
-      addTask.type = "button";
-      addTask.addEventListener("click", () => openTask(project, null));
-      list.append(addTask);
-    }
   }
   card.append(list);
   return card;
