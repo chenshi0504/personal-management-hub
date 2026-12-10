@@ -936,3 +936,7 @@ html[data-theme="light"] .task-agent.is-on[data-agent="codex"] {
 .task-block.drop-after { box-shadow: inset 0 -2px 0 var(--cat-text, #8fd694); }
 .item.drop-before { box-shadow: inset 0 2px 0 var(--cat-text, #8fd694); }
 .item.drop-after { box-shadow: inset 0 -2px 0 var(--cat-text, #8fd694); }
+
+/* 有备注的事项：名称下加一条小横线提示，鼠标悬停出全文 */
+.item-title.has-note { text-decoration: underline dotted; text-underline-offset: 3px; }
+.item-actions .is-note.is-on { color: #f2c744; }

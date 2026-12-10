@@ -555,6 +555,10 @@ function itemRow(task, item) {
   const main = node("div", "item-main");
   const title = node("button", "item-title", item.title);
   title.type = "button";
+  if (item.note) {
+    title.title = item.note;
+    title.classList.add("has-note");
+  }
   title.addEventListener("click", () => openItem(task, item));
   main.append(title);
   const meta = node("span", "item-meta");
@@ -566,6 +570,16 @@ function itemRow(task, item) {
   main.append(meta);
 
   const actions = node("div", "item-actions");
+  const note = node("button", "icon-btn is-note" + (item.note ? " is-on" : ""));
+  note.type = "button";
+  note.title = item.note ? `备注：${item.note}` : "加备注";
+  note.setAttribute("aria-label", note.title);
+  note.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.4h10v7.2H7.4L4.6 13V10.6H3z"/><path d="M5.6 6.2h4.8"/><path d="M5.6 8.2h3.2"/></svg>';
+  note.addEventListener("click", (event) => {
+    event.stopPropagation();
+    openItem(task, item);
+    setTimeout(() => $("itemNote").focus(), 80);
+  });
   const archive = node("button", "icon-btn");
   archive.type = "button";
   archive.title = "归档到回收站";
@@ -581,7 +595,7 @@ function itemRow(task, item) {
     event.stopPropagation();
     deleteItem(item);
   });
-  actions.append(archive, del);
+  actions.append(note, archive, del);
 
   row.append(check, main, heart, actions);
   return row;
@@ -1046,6 +1060,7 @@ function openItem(task, item) {
   $("itemSheetTitle").textContent = item ? "编辑事项" : "新建事项";
   $("itemName").value = item ? item.title : "";
   $("itemDue").value = item ? (item.due_date || "") : "";
+  $("itemNote").value = item ? (item.note || "") : "";
   setItemImportant(item ? item.important : false);
   $("itemDelete").hidden = !item;
   showSheet("itemSheet");
@@ -1068,7 +1083,12 @@ async function saveItem() {
     return;
   }
   const task = state.itemTask;
-  const body = { title, due_date: $("itemDue").value || "", important: state.itemImportant };
+  const body = {
+    title,
+    due_date: $("itemDue").value || "",
+    important: state.itemImportant,
+    note: $("itemNote").value.trim(),
+  };
   $("itemSave").disabled = true;
   try {
     if (state.item) {

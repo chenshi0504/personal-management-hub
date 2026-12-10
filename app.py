@@ -367,6 +367,9 @@ def init_db():
         db.execute("ALTER TABLE plan_items ADD COLUMN done INTEGER NOT NULL DEFAULT 0")
     if "sort_order" not in item_columns:
         db.execute("ALTER TABLE plan_items ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+    if "note" not in item_columns:
+        # 备注：悬停事项名时显示
+        db.execute("ALTER TABLE plan_items ADD COLUMN note TEXT NOT NULL DEFAULT ''")
     # 阶段性目标：一个项目可以有多个，每条是「日期 + 内容」，与任务相互独立
     db.execute(
         """CREATE TABLE IF NOT EXISTS plan_milestones (
@@ -2261,6 +2264,7 @@ def plan_item_payload(row):
         "due_date": row["due_date"],
         "important": bool(row["important"]),
         "done": bool(row["done"]),
+        "note": (row["note"] if "note" in row.keys() else "") or "",
         "archived": bool(row["archived"]),
         "archived_at": row["archived_at"],
         "created_at": row["created_at"],
@@ -2830,6 +2834,8 @@ def api_plan_item_update(item_id):
         fields["important"] = 1 if body.get("important") else 0
     if "done" in body:
         fields["done"] = 1 if body.get("done") else 0
+    if "note" in body:
+        fields["note"] = str(body.get("note") or "").strip()[:500]
     if not fields:
         return jsonify({"error": "没有可修改的字段"}), 400
     fields["updated_at"] = datetime.now().isoformat(timespec="seconds")
