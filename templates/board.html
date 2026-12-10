@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>任务排程 · 个人管理</title>
+  <link rel="stylesheet" href="/static/style.css?v=81">
+  <link rel="stylesheet" href="/static/nav.css?v=6">
+  <link rel="stylesheet" href="/static/board.css?v=3">
+  <script defer src="/static/nav.js?v=11"></script>
+  <script defer src="/static/board.js?v=3"></script>
+  {% include "_theme.html" %}
+</head>
+<body class="board-page">
+  {% set active_page = 'board' %}{% include "_nav.html" %}
+
+  <main class="board-main">
+    <header class="board-head">
+      <div>
+        <span class="board-eyebrow">TASK FLOW</span>
+        <h1>任务排程</h1>
+      </div>
+      <div class="board-actions">
+        <button class="board-btn" id="boardSync" type="button">同步项目计划</button>
+        <div class="week-nav">
+          <button class="week-step" id="prevWeek" type="button" aria-label="上一周">‹</button>
+          <span id="weekLabel">—</span>
+          <button class="week-step" id="nextWeek" type="button" aria-label="下一周">›</button>
+        </div>
+        <button class="board-btn is-ghost" id="todayBtn" type="button">本周</button>
+      </div>
+    </header>
+
+    <div class="board-scroll">
+      <div class="board-grid" id="boardGrid"></div>
+    </div>
+  </main>
+
+  <div class="sheet-backdrop" id="pickBackdrop" hidden></div>
+  <section class="sheet pick-sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden>
+    <header class="sheet-head">
+      <h2 id="pickTitle">添加到这一天</h2>
+      <button class="sheet-close" id="pickClose" type="button" aria-label="关闭">×</button>
+    </header>
+    <div class="pick-body" id="pickBody"></div>
+  </section>
+
+  <div class="board-toast" id="boardToast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -7,11 +7,11 @@
   <meta name="color-scheme" content="dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="按月份记录核心科研、项目开发、其它事务、体育兴趣四类时长的本地仪表盘">
+  <meta name="description" content="按月份记录核心科研（工业工程）、一般科研（交通工程）、其它事务、体育兴趣四类时长的本地仪表盘">
   <title>时间统计 · 个人管理</title>
   <link rel="stylesheet" href="/static/style.css?v=81">
   <link rel="stylesheet" href="/static/nav.css?v=6">
-  <script defer src="/static/nav.js?v=10"></script>
+  <script defer src="/static/nav.js?v=11"></script>
 
 <!-- FONT-SPEC v1 BEGIN（tools/apply_font_spec.py 写入，勿手改）-->
 <style>
@@ -196,8 +196,8 @@ pre, code, kbd, samp, .mono{
         </div>
         <div class="legend-group" id="legendNew">
           <b>10/25 起</b>
-          <span><i class="llm"></i>核心科研</span>
-          <span><i class="research"></i>项目开发</span>
+          <span><i class="llm"></i>核心科研（工业工程）</span>
+          <span><i class="research"></i>一般科研（交通工程）</span>
           <span><i class="work"></i>其它事务</span>
           <span><i class="sport-new"></i>体育兴趣</span>
         </div>
@@ -230,8 +230,8 @@ pre, code, kbd, samp, .mono{
             <label class="quick-field sport"><span>运动</span><input id="quickSport" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
           </div>
           <div class="quick-values new-values" id="newValues" hidden>
-            <label class="quick-field llm"><span>核心科研</span><input id="quickLlm" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
-            <label class="quick-field research"><span>项目开发</span><input id="quickResearch" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
+            <label class="quick-field llm"><span>核心科研（工业工程）</span><input id="quickLlm" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
+            <label class="quick-field research"><span>一般科研（交通工程）</span><input id="quickResearch" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
             <label class="quick-field work"><span>其它事务</span><input id="quickWork" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
             <label class="quick-field sport-new"><span>体育兴趣</span><input id="quickNewSport" type="number" min="0" max="24" step="0.5" value="0" inputmode="decimal"></label>
             <div class="sleep-toggle-wrap" id="sleepToggleWrap">
@@ -294,11 +294,11 @@ pre, code, kbd, samp, .mono{
         </div>
         <div class="rhythm-grid">
           <div class="rhythm-item llm">
-            <div class="rhythm-item-head"><i></i><span>核心科研</span></div>
+            <div class="rhythm-item-head"><i></i><span>核心科研（工业工程）</span></div>
             <div class="rhythm-value"><strong id="rhythmLlm">0.0h</strong><small id="rhythmLlmPct">（0%）</small></div>
           </div>
           <div class="rhythm-item research">
-            <div class="rhythm-item-head"><i></i><span>项目开发</span></div>
+            <div class="rhythm-item-head"><i></i><span>一般科研（交通工程）</span></div>
             <div class="rhythm-value"><strong id="rhythmResearch">0.0h</strong><small id="rhythmResearchPct">（0%）</small></div>
           </div>
           <div class="rhythm-item work">
@@ -376,6 +376,6 @@ pre, code, kbd, samp, .mono{
     <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#32d74b" opacity=".16"/><path d="M6 10.2l2.6 2.6L14 7.2" fill="none" stroke="#32d74b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span></span>
   </div>
-  <script src="/static/app.js?v=72"></script>
+  <script src="/static/app.js?v=74"></script>
 </body>
 </html>

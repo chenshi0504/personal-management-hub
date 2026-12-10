@@ -44,7 +44,7 @@ function renderStudy(result, day) {
     return `当天学习、运动和睡眠${status}。`;
   }
   const detail = record.scheme === "new"
-    ? `核心科研 ${record.llm_or} · 项目开发 ${record.research_other} · 其它事务 ${record.admin_work}`
+    ? `核心科研（工业工程） ${record.llm_or} · 一般科研（交通工程） ${record.research_other} · 其它事务 ${record.admin_work}`
     : `早 ${record.morning} · 午 ${record.afternoon} · 晚 ${record.evening}`;
   const byScore = record.sleep_method === "score";
   const sleep = byScore

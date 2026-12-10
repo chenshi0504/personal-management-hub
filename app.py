@@ -67,8 +67,8 @@ WEEKDAY_CN = ["一", "二", "三", "四", "五", "六", "日"]
 
 # 日程安排：任务分类与配色（iOS 日历左侧列表）
 SCHEDULE_CATEGORIES = [
-    {"id": "research", "name": "核心科研", "color": "#fa2d55"},
-    {"id": "dev", "name": "项目开发", "color": "#f59e0b"},
+    {"id": "research", "name": "核心科研（工业工程）", "color": "#fa2d55"},
+    {"id": "dev", "name": "一般科研（交通工程）", "color": "#f59e0b"},
     {"id": "admin", "name": "其它事务", "color": "#f2c744"},
     {"id": "sport", "name": "体育兴趣", "color": "#4a9fe0"},
     {"id": "family", "name": "陪伴亲友", "color": "#34c759"},
@@ -78,8 +78,8 @@ SCHEDULE_CATEGORY_MAP = {item["id"]: item for item in SCHEDULE_CATEGORIES}
 
 # 规划与事项：四列看板
 PLAN_CATEGORIES = [
-    {"id": "research", "name": "核心科研", "color": "#3fae6d", "deep": "#1f7a46"},
-    {"id": "dev", "name": "项目开发", "color": "#8fd694", "deep": "#4f9e5c"},
+    {"id": "research", "name": "核心科研（工业工程）", "color": "#3fae6d", "deep": "#1f7a46"},
+    {"id": "dev", "name": "一般科研（交通工程）", "color": "#8fd694", "deep": "#4f9e5c"},
     {"id": "admin", "name": "其它事务", "color": "#f2c744", "deep": "#b58a12"},
     {"id": "memo", "name": "备忘录", "color": "#8e8e93", "deep": "#5c5c61"},
 ]
@@ -257,6 +257,24 @@ def init_db():
         WHERE project_id=0 AND done=1 AND archived=0""",
         (datetime.now().isoformat(timespec="seconds"),),
     )
+    db.execute(
+        """CREATE TABLE IF NOT EXISTS plan_schedule (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            project_id INTEGER NOT NULL,
+            task_id INTEGER NOT NULL,
+            item_id INTEGER NOT NULL DEFAULT 0,
+            day TEXT NOT NULL,
+            done INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )"""
+    )
+    try:
+        columns = {row["name"] for row in db.execute("PRAGMA table_info(plan_schedule)")}
+        if "link_slot" not in columns:
+            db.execute("ALTER TABLE plan_schedule ADD COLUMN link_slot INTEGER NOT NULL DEFAULT 0")
+    except sqlite3.OperationalError:
+        pass
     db.execute(
         """CREATE TABLE IF NOT EXISTS reflect_months (
             month TEXT PRIMARY KEY,
@@ -739,6 +757,11 @@ def journal():
     return render_template("journal.html")
 
 
+@app.route("/board")
+def board_page():
+    return render_template("board.html")
+
+
 @app.route("/reflect")
 def reflect_page():
     return render_template("reflect.html")
@@ -820,6 +843,189 @@ def api_reflect_theme():
     )
     db.commit()
     return jsonify({"month": month, "theme": theme})
+
+
+def board_week_start(value):
+    try:
+        anchor = date.fromisoformat(value)
+    except (TypeError, ValueError):
+        anchor = date.today()
+    return anchor - timedelta(days=anchor.weekday())
+
+
+@app.route("/api/board")
+def api_board():
+    start = board_week_start(request.args.get("week"))
+    db = get_db()
+    projects = db.execute(
+        "SELECT * FROM plan_projects WHERE archived=0 AND category<>'memo' ORDER BY pinned DESC, sort_order, id"
+    ).fetchall()
+    tasks = db.execute(
+        "SELECT * FROM plan_tasks WHERE archived=0 ORDER BY pinned DESC, due_date IS NULL, due_date, id"
+    ).fetchall()
+    items = db.execute(
+        "SELECT * FROM plan_items WHERE archived=0 ORDER BY due_date IS NULL, due_date, id"
+    ).fetchall()
+    item_by_task = {}
+    for item in items:
+        item_by_task.setdefault(item["task_id"], []).append(item)
+    task_by_project = {}
+    for task in tasks:
+        task_by_project.setdefault(task["project_id"], []).append(task)
+
+    groups = []
+    for category in PLAN_CATEGORIES:
+        if category["id"] == "memo":
+            continue
+        rows = []
+        for project in projects:
+            if project["category"] != category["id"]:
+                continue
+            rows.append({
+                "id": project["id"],
+                "title": project["title"],
+                "pinned": bool(project["pinned"]),
+                "tasks": [
+                    {
+                        "id": task["id"],
+                        "title": task["title"],
+                        "done": bool(task["done"]),
+                        "items": [
+                            {"id": item["id"], "title": item["title"], "done": bool(item["done"])}
+                            for item in item_by_task.get(task["id"], [])
+                        ],
+                    }
+                    for task in task_by_project.get(project["id"], [])
+                ],
+            })
+        if rows:
+            groups.append({"id": category["id"], "name": category["name"], "color": category["color"], "projects": rows})
+
+    end = start + timedelta(days=6)
+    schedules = db.execute(
+        """SELECT s.*, COALESCE(i.title, t.title) AS title, t.title AS task_title,
+                  p.category AS project_category, p.title AS project_title
+        FROM plan_schedule s
+        LEFT JOIN plan_items i ON i.id = s.item_id
+        LEFT JOIN plan_tasks t ON t.id = s.task_id
+        LEFT JOIN plan_projects p ON p.id = s.project_id
+        WHERE s.day BETWEEN ? AND ?
+        ORDER BY s.id""",
+        (start.isoformat(), end.isoformat()),
+    ).fetchall()
+
+    days = []
+    for offset in range(7):
+        day = start + timedelta(days=offset)
+        days.append({
+            "date": day.isoformat(),
+            "weekday": f"周{WEEKDAY_CN[day.weekday()]}",
+            "day": day.day,
+            "today": day == date.today(),
+        })
+
+    payload_schedules = []
+    for row in schedules:
+        category = PLAN_CATEGORY_MAP.get(row["project_category"] or "", PLAN_CATEGORIES[0])
+        payload_schedules.append({
+            "id": row["id"],
+            "day": row["day"],
+            "project_id": row["project_id"],
+            "task_id": row["task_id"],
+            "item_id": row["item_id"],
+            "title": row["title"] or "",
+            "task_title": row["task_title"] or "",
+            "category": row["project_category"] or "",
+            "color": category["color"],
+            "done": bool(row["done"]),
+            "link_slot": row["link_slot"] if "link_slot" in row.keys() else 0,
+        })
+
+    return jsonify({
+        "week_start": start.isoformat(),
+        "days": days,
+        "groups": groups,
+        "schedules": payload_schedules,
+    })
+
+
+@app.route("/api/board/schedule", methods=["POST"])
+def api_board_schedule_create():
+    body = request.get_json(silent=True) or {}
+    try:
+        task_id = int(body.get("task_id") or 0)
+    except (TypeError, ValueError):
+        task_id = 0
+    try:
+        item_id = int(body.get("item_id") or 0)
+    except (TypeError, ValueError):
+        item_id = 0
+    day = str(body.get("day") or "").strip()
+    try:
+        date.fromisoformat(day)
+    except ValueError:
+        return jsonify({"error": "日期格式应为 YYYY-MM-DD"}), 400
+    db = get_db()
+    task = db.execute("SELECT * FROM plan_tasks WHERE id=?", (task_id,)).fetchone()
+    if not task:
+        return jsonify({"error": "任务不存在"}), 404
+    if item_id:
+        item = db.execute("SELECT * FROM plan_items WHERE id=?", (item_id,)).fetchone()
+        if not item or item["task_id"] != task_id:
+            return jsonify({"error": "事项不属于该任务"}), 400
+    now = datetime.now().isoformat(timespec="seconds")
+    cursor = db.execute(
+        """INSERT INTO plan_schedule(project_id, task_id, item_id, day, done, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 0, ?, ?)""",
+        (task["project_id"], task_id, item_id, day, now, now),
+    )
+    db.commit()
+    return jsonify({"id": cursor.lastrowid, "day": day}), 201
+
+
+@app.route("/api/board/schedule/<int:sid>", methods=["PATCH"])
+def api_board_schedule_update(sid):
+    body = request.get_json(silent=True) or {}
+    db = get_db()
+    row = db.execute("SELECT * FROM plan_schedule WHERE id=?", (sid,)).fetchone()
+    if not row:
+        return jsonify({"error": "排程不存在"}), 404
+    fields = {}
+    if "day" in body:
+        day = str(body.get("day") or "").strip()
+        try:
+            date.fromisoformat(day)
+        except ValueError:
+            return jsonify({"error": "日期格式应为 YYYY-MM-DD"}), 400
+        fields["day"] = day
+    if "link_slot" in body:
+        try:
+            fields["link_slot"] = max(0, int(body.get("link_slot") or 0))
+        except (TypeError, ValueError):
+            fields["link_slot"] = 0
+    if "done" in body:
+        done = 1 if body.get("done") else 0
+        fields["done"] = done
+        # 勾上排程等于把对应事项/任务标记完成，反过来也一样
+        if done and row["item_id"]:
+            db.execute("UPDATE plan_items SET done=1 WHERE id=?", (row["item_id"],))
+        elif done:
+            db.execute("UPDATE plan_tasks SET done=1 WHERE id=?", (row["task_id"],))
+    if not fields:
+        return jsonify({"error": "没有可修改的字段"}), 400
+    fields["updated_at"] = datetime.now().isoformat(timespec="seconds")
+    assignments = ", ".join(f"{key}=?" for key in fields)
+    db.execute(f"UPDATE plan_schedule SET {assignments} WHERE id=?", tuple(fields.values()) + (sid,))
+    db.commit()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/board/schedule/<int:sid>", methods=["DELETE"])
+def api_board_schedule_delete(sid):
+    db = get_db()
+    db.execute("DELETE FROM plan_schedule WHERE id=?", (sid,))
+    db.commit()
+    return jsonify({"ok": True})
 
 
 @app.route("/api/parse-pdf", methods=["POST"])
