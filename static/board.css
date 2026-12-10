@@ -280,3 +280,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.pick-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pick-back {
+  flex: none;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--mx-border);
+  border-radius: 6px;
+  color: var(--mx-text-2);
+  background: transparent;
+  font-size: 11px;
+}
+.pick-back[hidden] { display: none; }
+.pick-back:hover { color: var(--mx-text); border-color: var(--mx-text-3); }
+.pick-count { color: var(--mx-text-4); font-size: 10.5px; }
+.pick-option.is-task { font-weight: 600; }

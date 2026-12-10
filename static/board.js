@@ -124,6 +124,7 @@ function slotElement(slot) {
 
 function openLinkPicker(slot) {
   state.pick = { linkFrom: slot };
+  $("pickBack").hidden = true;
   $("pickTitle").textContent = `连接「${slot.title || slot.task_title}」的下一步`;
   const body = $("pickBody");
   body.replaceChildren();
@@ -242,48 +243,87 @@ function closePicker() {
 }
 
 function openPicker(project, day, color) {
-  state.pick = { project, day };
-  $("pickTitle").textContent = `${project.title} · ${Number(day.slice(5, 7))} 月 ${Number(day.slice(-2))} 日`;
+  state.pick = { project, day, color };
+  showTaskStep();
+}
+
+// 第一步：选任务
+function showTaskStep() {
+  const pick = state.pick;
+  if (!pick) return;
+  $("pickBack").hidden = true;
+  $("pickTitle").textContent = `${pick.project.title} · ${Number(pick.day.slice(5, 7))} 月 ${Number(pick.day.slice(-2))} 日`;
+  const body = $("pickBody");
+  body.replaceChildren();
+
+  if (!pick.project.tasks.length) {
+    body.append(node("p", "pick-empty", "这个项目还没有任务，先去项目计划里加一条。"));
+  } else {
+    for (const task of pick.project.tasks) {
+      const pending = task.items.filter((item) => !item.done);
+      const option = node("button", "pick-option is-task");
+      option.type = "button";
+      const dot = node("i", "pick-dot");
+      dot.style.setProperty("--pick-color", pick.color || "#8fd694");
+      option.append(dot, node("span", "", task.title));
+      const countText = task.items.length
+        ? `${pending.length}/${task.items.length} 未完成`
+        : (task.done ? "已完成" : "无事项");
+      option.append(node("span", "pick-count", countText));
+      option.addEventListener("click", () => showItemStep(task));
+      body.append(option);
+    }
+  }
+  $("pickBackdrop").hidden = false;
+  $("pickSheet").hidden = false;
+}
+
+// 第二步：选该任务下未完成的事项
+function showItemStep(task) {
+  const pick = state.pick;
+  if (!pick) return;
+  $("pickBack").hidden = false;
+  $("pickTitle").textContent = task.title;
   const body = $("pickBody");
   body.replaceChildren();
 
   const placed = new Set(
-    state.schedules.filter((item) => item.project_id === project.id && item.day === day).map((item) => `${item.task_id}-${item.item_id}`),
+    state.schedules
+      .filter((item) => item.project_id === pick.project.id && item.day === pick.day)
+      .map((item) => `${item.task_id}-${item.item_id}`),
   );
 
-  if (!project.tasks.length) {
-    body.append(node("p", "pick-empty", "这个项目还没有任务，先去项目计划里加一条。"));
-  } else {
-    for (const task of project.tasks) {
-      const group = node("div", "pick-group");
-      group.append(node("div", "pick-task", task.title));
-      if (task.items.length) {
-        for (const item of task.items) {
-          if (placed.has(`${task.id}-${item.id}`)) continue;
-          const option = node("button", "pick-option");
-          option.type = "button";
-          const dot = node("i", "pick-dot");
-          dot.style.setProperty("--pick-color", color || "#8fd694");
-          option.append(dot, node("span", "", item.title));
-          option.addEventListener("click", () => place(task.id, item.id));
-          group.append(option);
-        }
-      } else {
-        if (!placed.has(`${task.id}-0`)) {
-          const option = node("button", "pick-option");
-          option.type = "button";
-          const dot = node("i", "pick-dot");
-          option.append(dot, node("span", "", `整个任务：${task.title}`));
-          option.addEventListener("click", () => place(task.id, 0));
-          group.append(option);
-        }
-      }
-      body.append(group);
+  const pending = task.items.filter((item) => !item.done);
+  if (!task.items.length) {
+    // 任务没有子事项，就排任务本身；已完成的任务不给排
+    if (task.done) body.append(node("p", "pick-empty", "这个任务已完成，不用再排。"));
+    else if (!placed.has(`${task.id}-0`)) {
+      const option = node("button", "pick-option");
+      option.type = "button";
+      const dot = node("i", "pick-dot");
+      dot.style.setProperty("--pick-color", pick.color || "#8fd694");
+      option.append(dot, node("span", "", `整个任务：${task.title}`));
+      option.addEventListener("click", () => place(task.id, 0));
+      body.append(option);
+    } else {
+      body.append(node("p", "pick-empty", "这个任务今天已经排过了。"));
     }
+    return;
   }
 
-  $("pickBackdrop").hidden = false;
-  $("pickSheet").hidden = false;
+  let shown = 0;
+  for (const item of pending) {
+    if (placed.has(`${task.id}-${item.id}`)) continue;
+    const option = node("button", "pick-option");
+    option.type = "button";
+    const dot = node("i", "pick-dot");
+    dot.style.setProperty("--pick-color", pick.color || "#8fd694");
+    option.append(dot, node("span", "", item.title));
+    option.addEventListener("click", () => place(task.id, item.id));
+    body.append(option);
+    shown += 1;
+  }
+  if (!shown) body.append(node("p", "pick-empty", "这个任务里没有可排的未完成事项。"));
 }
 
 async function place(taskId, itemId) {
@@ -331,6 +371,7 @@ $("boardSync").addEventListener("click", async () => {
   await load(null);
   toast("已同步项目计划");
 });
+$("pickBack").addEventListener("click", () => showTaskStep());
 $("pickClose").addEventListener("click", closePicker);
 $("pickBackdrop").addEventListener("click", closePicker);
 document.addEventListener("keydown", (event) => {

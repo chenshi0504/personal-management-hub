@@ -7,9 +7,9 @@
   <title>任务排程 · 个人管理</title>
   <link rel="stylesheet" href="/static/style.css?v=81">
   <link rel="stylesheet" href="/static/nav.css?v=6">
-  <link rel="stylesheet" href="/static/board.css?v=3">
+  <link rel="stylesheet" href="/static/board.css?v=4">
   <script defer src="/static/nav.js?v=11"></script>
-  <script defer src="/static/board.js?v=3"></script>
+  <script defer src="/static/board.js?v=4"></script>
   {% include "_theme.html" %}
 </head>
 <body class="board-page">
@@ -40,7 +40,10 @@
   <div class="sheet-backdrop" id="pickBackdrop" hidden></div>
   <section class="sheet pick-sheet" id="pickSheet" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden>
     <header class="sheet-head">
-      <h2 id="pickTitle">添加到这一天</h2>
+      <div class="pick-title-row">
+        <button class="pick-back" id="pickBack" type="button" hidden>‹ 返回</button>
+        <h2 id="pickTitle">添加到这一天</h2>
+      </div>
       <button class="sheet-close" id="pickClose" type="button" aria-label="关闭">×</button>
     </header>
     <div class="pick-body" id="pickBody"></div>
