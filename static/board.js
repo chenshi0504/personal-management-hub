@@ -87,6 +87,7 @@ function slotElement(slot) {
     }
   });
 
+  const taskName = node("span", "slot-task", slot.task_title || "");
   const name = node("span", "slot-name", slot.title || slot.task_title);
 
   const del = node("button", "slot-del", "×");
@@ -113,6 +114,7 @@ function slotElement(slot) {
   });
 
   main.append(check, name, link, del);
+  if (slot.task_title && slot.title && slot.task_title !== slot.title) wrap.append(taskName);
   wrap.append(main);
 
   return wrap;
@@ -216,7 +218,7 @@ function ensureLinksLayer(grid) {
   if (!svg) {
     svg = document.createElementNS(SVG_NS, "svg");
     svg.classList.add("board-links");
-    svg.innerHTML = '<defs><marker id="boardArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="context-stroke"/></marker></defs>';
+    svg.innerHTML = '<defs><marker id="boardArrow" viewBox="0 0 8 8" refX="7.2" refY="4" markerWidth="4.6" markerHeight="4.6" orient="auto-start-reverse"><path d="M0.6,0.6 L7.4,4 L0.6,7.4 z" fill="context-stroke"/></marker></defs>';
     grid.append(svg);
   }
   return svg;
@@ -238,19 +240,32 @@ function renderLinks() {
     if (!from || !to) continue;
     const a = from.getBoundingClientRect();
     const b = to.getBoundingClientRect();
-    const x1 = a.right - base.left;
-    const y1 = a.top - base.top + a.height / 2;
-    const x2 = b.left - base.left;
-    const y2 = b.top - base.top + b.height / 2;
-    const forward = x2 >= x1;
-    const bend = Math.max(28, Math.abs(x2 - x1) * 0.38);
-    const c1 = forward ? x1 + bend : x1 + 34;
-    const c2 = forward ? x2 - bend : x2 - 34;
+    const sameColumn = Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)) < 6;
+    let d;
+    if (sameColumn) {
+      // 同一列上下相邻：从底部中点直连到顶部中点，短促的竖向箭
+      const x = a.left + a.width / 2 - base.left;
+      const y1 = a.bottom - base.top;
+      const y2 = b.top - base.top - 2;
+      const mid = Math.max(6, (y2 - y1) * 0.5);
+      d = `M${x},${y1} C${x},${y1 + mid} ${x},${y2 - mid} ${x},${y2}`;
+    } else {
+      // 跨列：右侧中点 → 左侧中点
+      const x1 = a.right - base.left;
+      const y1 = a.top - base.top + a.height / 2;
+      const x2 = b.left - base.left;
+      const y2 = b.top - base.top + b.height / 2;
+      const forward = x2 >= x1;
+      const bend = Math.max(24, Math.abs(x2 - x1) * 0.34);
+      const c1 = forward ? x1 + bend : x1 + 30;
+      const c2 = forward ? x2 - bend : x2 - 30;
+      d = `M${x1},${y1} C${c1},${y1} ${c2},${y2} ${x2},${y2}`;
+    }
     const path = document.createElementNS(SVG_NS, "path");
-    path.setAttribute("d", `M${x1},${y1} C${c1},${y1} ${c2},${y2} ${x2},${y2}`);
+    path.setAttribute("d", d);
     path.setAttribute("class", "link");
     path.setAttribute("stroke", slot.color);
-    path.setAttribute("stroke-width", "1.6");
+    path.setAttribute("stroke-width", "1.15");
     path.setAttribute("stroke-dasharray", slot.done ? "4 3" : "");
     path.setAttribute("fill", "none");
     path.setAttribute("opacity", slot.done ? "0.5" : "0.85");
