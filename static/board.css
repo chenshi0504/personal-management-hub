@@ -308,7 +308,7 @@
 .slot-task {
   order: -1;
   overflow: hidden;
-  color: var(--mx-text-4);
+  color: var(--mx-text-3);
   font-size: 8.5px;
   letter-spacing: .2px;
   text-overflow: ellipsis;
