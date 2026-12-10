@@ -578,7 +578,9 @@ function itemRow(task, item) {
   note.addEventListener("click", (event) => {
     event.stopPropagation();
     openItem(task, item);
-    setTimeout(() => $("itemNote").focus(), 80);
+    requestAnimationFrame(() => {
+      if (!$("itemSheet").hidden) $("itemNote").focus();
+    });
   });
   const archive = node("button", "icon-btn");
   archive.type = "button";
@@ -1055,7 +1057,7 @@ async function saveTask() {
 /* ---------- 事项弹层 ---------- */
 
 function openItem(task, item) {
-  state.item = item;
+  state.item = item || null;
   state.itemTask = task;
   $("itemSheetTitle").textContent = item ? "编辑事项" : "新建事项";
   $("itemName").value = item ? item.title : "";
@@ -1260,6 +1262,10 @@ function closeSheets() {
   $("projectSheet").hidden = true;
   $("taskSheet").hidden = true;
   $("itemSheet").hidden = true;
+  state.item = null;
+  state.itemTask = null;
+  state.task = null;
+  state.taskProject = null;
 }
 
 function openTrash() {
