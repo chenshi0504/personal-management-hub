@@ -68,6 +68,7 @@ function scheduleOf(projectId, day) {
 
 function slotElement(slot) {
   const wrap = node("div", "slot" + (slot.done ? " is-done" : ""));
+  wrap.dataset.slot = String(slot.id);
   wrap.style.setProperty("--slot-color", slot.color);
   wrap.title = `${slot.task_title} · ${slot.title}`;
   const main = node("div", "slot-main");
@@ -114,11 +115,6 @@ function slotElement(slot) {
   main.append(check, name, link, del);
   wrap.append(main);
 
-  const target = slot.link_slot ? state.schedules.find((item) => item.id === slot.link_slot) : null;
-  if (target) {
-    wrap.append(node("div", "slot-next", `→ ${target.title || target.task_title}`));
-    wrap.classList.add("has-next");
-  }
   return wrap;
 }
 
@@ -213,6 +209,56 @@ function projectRow(project, color) {
   return row;
 }
 
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+function ensureLinksLayer(grid) {
+  let svg = grid.querySelector(".board-links");
+  if (!svg) {
+    svg = document.createElementNS(SVG_NS, "svg");
+    svg.classList.add("board-links");
+    svg.innerHTML = '<defs><marker id="boardArrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="context-stroke"/></marker></defs>';
+    grid.append(svg);
+  }
+  return svg;
+}
+
+// 按 Visio 那样画曲线箭头：从上游事项右侧出发，落到下游事项左侧
+function renderLinks() {
+  const grid = $("boardGrid");
+  if (!grid) return;
+  const svg = ensureLinksLayer(grid);
+  svg.setAttribute("width", grid.offsetWidth);
+  svg.setAttribute("height", grid.offsetHeight);
+  svg.querySelectorAll("path.link").forEach((item) => item.remove());
+  const base = grid.getBoundingClientRect();
+  for (const slot of state.schedules) {
+    if (!slot.link_slot) continue;
+    const from = grid.querySelector(`.slot[data-slot="${slot.id}"]`);
+    const to = grid.querySelector(`.slot[data-slot="${slot.link_slot}"]`);
+    if (!from || !to) continue;
+    const a = from.getBoundingClientRect();
+    const b = to.getBoundingClientRect();
+    const x1 = a.right - base.left;
+    const y1 = a.top - base.top + a.height / 2;
+    const x2 = b.left - base.left;
+    const y2 = b.top - base.top + b.height / 2;
+    const forward = x2 >= x1;
+    const bend = Math.max(28, Math.abs(x2 - x1) * 0.38);
+    const c1 = forward ? x1 + bend : x1 + 34;
+    const c2 = forward ? x2 - bend : x2 - 34;
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", `M${x1},${y1} C${c1},${y1} ${c2},${y2} ${x2},${y2}`);
+    path.setAttribute("class", "link");
+    path.setAttribute("stroke", slot.color);
+    path.setAttribute("stroke-width", "1.6");
+    path.setAttribute("stroke-dasharray", slot.done ? "4 3" : "");
+    path.setAttribute("fill", "none");
+    path.setAttribute("opacity", slot.done ? "0.5" : "0.85");
+    path.setAttribute("marker-end", "url(#boardArrow)");
+    svg.append(path);
+  }
+}
+
 function render() {
   const grid = $("boardGrid");
   grid.replaceChildren();
@@ -232,6 +278,7 @@ function render() {
     wrap.append(rows);
     grid.append(wrap);
   }
+  requestAnimationFrame(renderLinks);
 }
 
 /* ---------- 选择事项 ---------- */
@@ -372,6 +419,7 @@ $("boardSync").addEventListener("click", async () => {
   toast("已同步项目计划");
 });
 $("pickBack").addEventListener("click", () => showTaskStep());
+window.addEventListener("resize", () => requestAnimationFrame(renderLinks));
 $("pickClose").addEventListener("click", closePicker);
 $("pickBackdrop").addEventListener("click", closePicker);
 document.addEventListener("keydown", (event) => {
