@@ -241,6 +241,8 @@ def init_db():
     if "active" not in task_columns:
         # 点亮灯泡 = 正在做；项目收起时这类任务仍然露出来
         db.execute("ALTER TABLE plan_tasks ADD COLUMN active INTEGER NOT NULL DEFAULT 0")
+    if "sort_order" not in task_columns:
+        db.execute("ALTER TABLE plan_tasks ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
     if "executor" not in task_columns:
         # 正在做的任务可以标一下是谁在跑：codex / workbuddy / 空
         db.execute("ALTER TABLE plan_tasks ADD COLUMN executor TEXT NOT NULL DEFAULT ''")
@@ -363,6 +365,8 @@ def init_db():
     item_columns = {row[1] for row in db.execute("PRAGMA table_info(plan_items)").fetchall()}
     if "done" not in item_columns:
         db.execute("ALTER TABLE plan_items ADD COLUMN done INTEGER NOT NULL DEFAULT 0")
+    if "sort_order" not in item_columns:
+        db.execute("ALTER TABLE plan_items ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
     # 阶段性目标：一个项目可以有多个，每条是「日期 + 内容」，与任务相互独立
     db.execute(
         """CREATE TABLE IF NOT EXISTS plan_milestones (
@@ -2243,9 +2247,9 @@ def clean_plan_milestones(raw):
 
 PLAN_PROJECT_ORDER = "pinned DESC, sort_order ASC, created_at, id"
 # 任务与事项同一套先后规则：有截止的按截止日期，没截止的按创建时间排在后面
-PLAN_DUE_ORDER = "(due_date = '') ASC, due_date ASC, created_at ASC, id"
+PLAN_DUE_ORDER = "sort_order ASC, (due_date = '') ASC, due_date ASC, created_at ASC, id"
 # 任务多两条：置顶优先，其次是每周重复的（会议这类要一直排在最上面）
-PLAN_TASK_ORDER = "done ASC, pinned DESC, (repeat_weekday >= 0) DESC, (due_date = '') ASC, due_date ASC, created_at ASC, id"
+PLAN_TASK_ORDER = "done ASC, pinned DESC, (repeat_weekday >= 0) DESC, sort_order ASC, (due_date = '') ASC, due_date ASC, created_at ASC, id"
 WEEKDAY_NAMES = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
 
@@ -2713,6 +2717,39 @@ def api_plan_tasks_batch_delete():
     ).rowcount
     db.commit()
     return jsonify({"deleted": deleted})
+
+
+@app.route("/api/plans/tasks/reorder", methods=["POST"])
+def api_plan_task_reorder():
+    body = request.get_json(silent=True) or {}
+    ids = body.get("ids") or []
+    if not isinstance(ids, list) or not ids:
+        return jsonify({"error": "没有可排序的任务"}), 400
+    db = get_db()
+    now = datetime.now().isoformat(timespec="seconds")
+    for index, value in enumerate(ids[:300]):
+        try:
+            db.execute("UPDATE plan_tasks SET sort_order=? WHERE id=?", (index, int(value)))
+        except (TypeError, ValueError):
+            continue
+    db.commit()
+    return jsonify({"ok": True, "count": len(ids), "at": now})
+
+
+@app.route("/api/plans/items/reorder", methods=["POST"])
+def api_plan_item_reorder():
+    body = request.get_json(silent=True) or {}
+    ids = body.get("ids") or []
+    if not isinstance(ids, list) or not ids:
+        return jsonify({"error": "没有可排序的事项"}), 400
+    db = get_db()
+    for index, value in enumerate(ids[:500]):
+        try:
+            db.execute("UPDATE plan_items SET sort_order=? WHERE id=?", (index, int(value)))
+        except (TypeError, ValueError):
+            continue
+    db.commit()
+    return jsonify({"ok": True, "count": len(ids)})
 
 
 @app.route("/api/plans/projects/reorder", methods=["POST"])

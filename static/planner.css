@@ -928,3 +928,11 @@ html[data-theme="light"] .task-agent.is-on[data-agent="codex"] {
   background: #efeaff;
   border-color: #cebfff;
 }
+
+/* 拖动排序：整个任务块 / 事项行都能拖，落点用一条线提示 */
+.task-block[draggable="true"], .item[draggable="true"] { cursor: grab; }
+.task-block.is-dragging, .item.is-dragging { opacity: .45; }
+.task-block.drop-before { box-shadow: inset 0 2px 0 var(--cat-text, #8fd694); }
+.task-block.drop-after { box-shadow: inset 0 -2px 0 var(--cat-text, #8fd694); }
+.item.drop-before { box-shadow: inset 0 2px 0 var(--cat-text, #8fd694); }
+.item.drop-after { box-shadow: inset 0 -2px 0 var(--cat-text, #8fd694); }

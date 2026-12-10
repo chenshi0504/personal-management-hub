@@ -14,6 +14,7 @@ const state = {
   task: null,         // 正在编辑的任务；null = 新建
   taskProject: null,
   repeatWeekday: -1,
+  drag: null,
   openTasks: new Set(),   // 展开了事项的任务
   item: null,             // 正在编辑的事项
   itemTask: null,
@@ -309,6 +310,84 @@ function activeTaskCount() {
   return count + standalone.filter((item) => item.active).length;
 }
 
+/* ---------- 拖动排序 ---------- */
+function attachDrag(element, contextOf, reorder) {
+  element.draggable = true;
+  element.addEventListener("dragstart", (event) => {
+    const context = contextOf();
+    state.drag = { kind: context.kind, id: context.id, reorder: (targetId, after) => reorder(context, targetId, after) };
+    element.classList.add("is-dragging");
+    event.dataTransfer.effectAllowed = "move";
+    event.stopPropagation();
+  });
+  element.addEventListener("dragend", () => {
+    element.classList.remove("is-dragging");
+    state.drag = null;
+    document.querySelectorAll(".drop-before, .drop-after").forEach((node2) => node2.classList.remove("drop-before", "drop-after"));
+  });
+  element.addEventListener("dragover", (event) => {
+    const context = contextOf();
+    if (!state.drag || state.drag.kind !== context.kind || state.drag.id === context.id) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const rect = element.getBoundingClientRect();
+    const after = event.clientY > rect.top + rect.height / 2;
+    element.classList.toggle("drop-after", after);
+    element.classList.toggle("drop-before", !after);
+  });
+  element.addEventListener("dragleave", () => element.classList.remove("drop-before", "drop-after"));
+  element.addEventListener("drop", async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const context = contextOf();
+    const drag = state.drag;
+    element.classList.remove("drop-before", "drop-after");
+    if (!drag || drag.kind !== context.kind || drag.id === context.id) return;
+    const rect = element.getBoundingClientRect();
+    drag.reorder(context.id, event.clientY > rect.top + rect.height / 2);
+  });
+}
+
+async function reorderTasks(project, fromId, targetId, after) {
+  const ids = project.tasks.map((task) => task.id);
+  const from = ids.indexOf(fromId);
+  if (from < 0) return;
+  ids.splice(from, 1);
+  let index = ids.indexOf(targetId);
+  if (index < 0) index = ids.length - 1;
+  ids.splice(after ? index + 1 : index, 0, fromId);
+  try {
+    await api("/api/plans/tasks/reorder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    });
+    await load();
+  } catch (error) {
+    toast(`排序失败：${error.message}`);
+  }
+}
+
+async function reorderItems(task, fromId, targetId, after) {
+  const ids = task.items.map((item) => item.id);
+  const from = ids.indexOf(fromId);
+  if (from < 0) return;
+  ids.splice(from, 1);
+  let index = ids.indexOf(targetId);
+  if (index < 0) index = ids.length - 1;
+  ids.splice(after ? index + 1 : index, 0, fromId);
+  try {
+    await api("/api/plans/items/reorder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids }),
+    });
+    await load();
+  } catch (error) {
+    toast(`排序失败：${error.message}`);
+  }
+}
+
 function taskRow(project, task) {
   const openItems = state.openTasks.has(task.id);
   const block = node("div", "task-block");
@@ -432,6 +511,7 @@ function taskRow(project, task) {
   actions.append(lamp, pin, del);
 
   row.append(circle, main, actions);
+  attachDrag(row, () => ({ kind: "task", id: task.id }), (context, targetId, after) => reorderTasks(project, context.id, targetId, after));
   block.append(row);
   if (openItems) block.append(itemList(task));
   return block;
@@ -452,6 +532,7 @@ function itemList(task) {
 
 function itemRow(task, item) {
   const row = node("div", "item" + (item.important ? " is-important" : "") + (item.done ? " is-done" : ""));
+  attachDrag(row, () => ({ kind: "item", id: item.id }), (context, targetId, after) => reorderItems(task, context.id, targetId, after));
 
   const check = node("button", "item-check");
   check.type = "button";
